@@ -27,6 +27,25 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
+  const requestUrl = new URL(event.request.url);
+  const isSheetCsv =
+    requestUrl.hostname.includes("docs.google.com") &&
+    requestUrl.pathname.includes("/export");
+
+  if (isSheetCsv) {
+    requestUrl.searchParams.delete("t");
+    const cleanSheetUrl = requestUrl.toString();
+
+    event.respondWith(
+      fetch(event.request).catch(async () => {
+        const cache = await caches.open("liedermappe-sheet-cache-v1");
+        return (await cache.match(cleanSheetUrl)) || caches.match(event.request);
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     fetch(event.request).catch(() => caches.match(event.request))
   );
