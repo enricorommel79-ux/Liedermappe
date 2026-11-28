@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liedermappe</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <span class="device-label desktop-only">PC</span>
+    <span class="device-label mobile-only">Liedermappe</span>
+    <button id="reload-btn" class="desktop-only" type="button">Neu laden</button>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="search-box">
+        <input
+          id="song-search"
+          type="search"
+          placeholder="Lied suchen..."
+          autocomplete="off"
+          aria-label="Lied suchen"
+        />
+      </div>
+      <h2>Lieder</h2>
+      <div id="song-list" class="song-list">Lade Lieder...</div>
+    </aside>
+
+    <section id="lyrics-view" class="editor" aria-live="polite">
+      <div class="mobile-header mobile-only">
+        <button id="back-btn" type="button">← Zurück</button>
+      </div>
+      <div class="editor-content">
+        <div class="song-header-card">
+          <h1 id="song-title">Wähle ein Lied aus</h1>
+        </div>
+        <pre id="song-lyrics" class="lyrics">Klicke links auf einen Song, um den Liedtext zu öffnen.</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="sheet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h2 id="modal-title">Google Sheet-ID eingeben</h2>
+      <p class="modal-text">
+        Gib beim ersten Start die ID deines Google Sheets ein (aus der URL: <code>.../spreadsheets/d/<b>ID</b>/edit</code>). Sie wird im Cache gespeichert.
+      </p>
+      <input
+        id="sheet-id-input"
+        type="text"
+        placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <p id="modal-error" class="modal-error hidden">Bitte eine gültige Sheet-ID eingeben.</p>
+      <div class="modal-actions">
+        <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
