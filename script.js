@@ -11,6 +11,7 @@ const backBtn = document.getElementById("back-btn");
 const songTitleEl = document.getElementById("song-title");
 const songLyricsEl = document.getElementById("song-lyrics");
 const reloadBtn = document.getElementById("reload-btn");
+const editIdBtn = document.getElementById("edit-id-btn");
 
 const sheetModalEl = document.getElementById("sheet-modal");
 const sheetIdInputEl = document.getElementById("sheet-id-input");
@@ -284,6 +285,20 @@ if (sheetIdInputEl) {
     if (event.key === "Enter") {
       event.preventDefault();
       handleSaveSheetId();
+    }
+  });
+}
+
+if (editIdBtn) {
+  editIdBtn.addEventListener("click", () => {
+    openSheetModal(getSavedSheetId());
+  });
+}
+
+if (sheetModalEl) {
+  sheetModalEl.addEventListener("click", (event) => {
+    if (event.target === sheetModalEl && getSavedSheetId()) {
+      closeSheetModal();
     }
   });
 }

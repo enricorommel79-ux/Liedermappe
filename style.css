@@ -350,6 +350,7 @@ body {
   }
 
   .top-bar {
+    position: relative;
     justify-content: center;
     padding: 0.9rem 1.25rem;
   }
@@ -358,6 +359,16 @@ body {
     display: inline-block;
     text-align: center;
     font-size: 1.2rem;
+  }
+
+  .top-bar-actions {
+    position: absolute;
+    right: 1.15rem;
+  }
+
+  #edit-id-btn {
+    padding: 0.42rem 0.9rem;
+    font-size: 0.85rem;
   }
 
   .workspace {
