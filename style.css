@@ -210,6 +210,58 @@ body {
 /* ==========================================================================
    5. GEMEINSAME KARTEN-, FORMULAR- & BUTTON-BAUSTEINE
    ========================================================================== */
+.pen-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+
+.inline-code-btn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  padding: 0.12rem 0.55rem;
+  margin: 0 0.1rem;
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-inverse);
+  background-color: var(--accent-dark);
+  border: 1px solid var(--accent-dark);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.inline-code-btn:hover {
+  background-color: var(--accent-dark-hover);
+}
+
+.inline-code-btn:active {
+  transform: scale(0.96);
+}
+
+.inline-copy-feedback {
+  margin-left: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.inline-copy-feedback.is-error {
+  color: var(--text-danger);
+}
+
+.inline-copy-feedback.hidden {
+  display: none;
+}
+
 .settings-stack,
 .pen-stack {
   display: flex;

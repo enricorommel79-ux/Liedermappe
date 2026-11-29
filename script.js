@@ -4,6 +4,37 @@ const STORAGE_KEY_WEBAPP_URL = "liedermappe_webapp_url_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const SHEET_GID = "";
 
+const APPS_SCRIPT_CODE = `function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+
+    const songTitle = String(data.title || "").trim();
+    const newLyrics = String(data.lyrics || "");
+    const lastRow = sheet.getLastRow();
+
+    if (lastRow >= 2 && songTitle) {
+      const titles = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (let i = 0; i < titles.length; i++) {
+        if (String(titles[i][0] || "").trim() === songTitle) {
+          sheet.getRange(i + 2, 2).setValue(newLyrics);
+          return ContentService.createTextOutput(
+            JSON.stringify({ ok: true })
+          ).setMimeType(ContentService.MimeType.JSON);
+        }
+      }
+    }
+
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: false, error: "Lied im Sheet nicht gefunden." })
+    ).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(
+      JSON.stringify({ ok: false, error: err.message })
+    ).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
 const pageTitleEl = document.getElementById("page-title");
 const navButtons = Array.from(document.querySelectorAll(".nav-btn[data-target]"));
 const pageViews = {
@@ -38,8 +69,10 @@ const addHighlightBtn = document.getElementById("add-highlight-btn");
 const highlightErrorEl = document.getElementById("highlight-error");
 const highlightRulesListEl = document.getElementById("highlight-rules-list");
 
-// Bearbeiten-Ansicht: Erklärung, Anmeldung, Neues Lied & Abschnitte
+// Bearbeiten-Ansicht: Anleitung, Code-Kopie, Anmeldung, Neues Lied & Abschnitte
 const penIntroCardEl = document.getElementById("pen-intro-card");
+const copyAppsScriptBtn = document.getElementById("copy-apps-script-btn");
+const copyAppsScriptFeedbackEl = document.getElementById("copy-apps-script-feedback");
 const penLoginFormEl = document.getElementById("pen-login-form");
 const penWebappUrlInputEl = document.getElementById("pen-webapp-url-input");
 const penLoginErrorEl = document.getElementById("pen-login-error");
@@ -56,13 +89,11 @@ const createSongDraftBtn = document.getElementById("create-song-draft-btn");
 
 const arrangementBarEl = document.getElementById("arrangement-bar");
 const arrangementChipsEl = document.getElementById("arrangement-chips");
-const addSectionBtn = document.getElementById("add-section-btn");
 const resetArrangementBtn = document.getElementById("reset-arrangement-btn");
 
 const sectionEditorPanelEl = document.getElementById("section-editor-panel");
 const sectionLabelInputEl = document.getElementById("section-label-input");
 const sectionBodyTextareaEl = document.getElementById("section-body-textarea");
-const appendSectionBottomBtn = document.getElementById("append-section-bottom-btn");
 
 const cancelSheetEditBtn = document.getElementById("cancel-sheet-edit-btn");
 const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
@@ -83,6 +114,7 @@ let isCreatingNewSong = false;
 let currentSections = [];
 let currentOrderIndices = [];
 let selectedSectionIdx = 0;
+let copyFeedbackTimeoutId = null;
 
 /* ==========================================================================
    HILFSFUNKTIONEN
@@ -150,6 +182,41 @@ function saveWebappUrl(url) {
   try {
     localStorage.setItem(STORAGE_KEY_WEBAPP_URL, url.trim());
   } catch (_) {}
+}
+
+function showCopyFeedback(message, isError = false) {
+  if (!copyAppsScriptFeedbackEl) return;
+  copyAppsScriptFeedbackEl.textContent = message;
+  copyAppsScriptFeedbackEl.classList.toggle("is-error", isError);
+  copyAppsScriptFeedbackEl.classList.remove("hidden");
+
+  if (copyFeedbackTimeoutId) {
+    window.clearTimeout(copyFeedbackTimeoutId);
+  }
+  copyFeedbackTimeoutId = window.setTimeout(() => {
+    copyAppsScriptFeedbackEl.classList.add("hidden");
+  }, 2200);
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return true;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+
+  try {
+    return document.execCommand("copy");
+  } finally {
+    document.body.removeChild(textarea);
+  }
 }
 
 /* ==========================================================================
@@ -745,11 +812,15 @@ function renderArrangementChips() {
       renderSectionEditorPanel();
     });
 
+    const actionsWrap = document.createElement("div");
+    actionsWrap.className = "chip-actions";
+    actionsWrap.appendChild(upBtn);
+    actionsWrap.appendChild(downBtn);
+    actionsWrap.appendChild(dupBtn);
+    actionsWrap.appendChild(delBtn);
+
     chip.appendChild(selectBtn);
-    chip.appendChild(upBtn);
-    chip.appendChild(downBtn);
-    chip.appendChild(dupBtn);
-    chip.appendChild(delBtn);
+    chip.appendChild(actionsWrap);
     arrangementChipsEl.appendChild(chip);
   });
 
@@ -808,20 +879,6 @@ function createNewSongDraft() {
   currentOrderIndices = [0, 1];
   selectedSectionIdx = 0;
   setPenStatus(`Neues Lied „${title}“ vorbereitet. Abschnitte anpassen und speichern.`);
-  renderArrangementChips();
-}
-
-function addNewSectionToSong() {
-  if (!editingSong) return;
-  const nextNum = currentSections.length + 1;
-  const newIdx = currentSections.length;
-  currentSections.push({
-    id: newIdx,
-    label: `Vers ${nextNum}`,
-    body: "",
-  });
-  currentOrderIndices.push(newIdx);
-  selectedSectionIdx = newIdx;
   renderArrangementChips();
 }
 
@@ -958,15 +1015,20 @@ if (reloadBtn) {
   reloadBtn.addEventListener("click", loadSongs);
 }
 
+copyAppsScriptBtn?.addEventListener("click", async () => {
+  try {
+    const ok = await copyTextToClipboard(APPS_SCRIPT_CODE);
+    showCopyFeedback(ok ? "Kopiert!" : "Kopieren fehlgeschlagen", !ok);
+  } catch (_) {
+    showCopyFeedback("Kopieren fehlgeschlagen", true);
+  }
+});
+
 penLoginFormEl?.addEventListener("submit", handlePenLogin);
 
 newSongBtn?.addEventListener("click", openNewSongMode);
 
 createSongDraftBtn?.addEventListener("click", createNewSongDraft);
-
-addSectionBtn?.addEventListener("click", addNewSectionToSong);
-
-appendSectionBottomBtn?.addEventListener("click", addNewSectionToSong);
 
 penLogoutBtn?.addEventListener("click", () => {
   isPenAuthenticated = false;

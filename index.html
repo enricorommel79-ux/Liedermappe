@@ -29,15 +29,19 @@
     <section id="view-pen" class="page-view hidden" aria-label="Abschnitte bearbeiten">
       <div class="pen-stack">
         <div id="pen-intro-card" class="page-card">
-          <h2>Bearbeiten einrichten</h2>
-          <ol class="pen-steps">
+            <h2>Apps Script einrichten</h2>
+            <ol class="pen-steps">
               <li>Öffne dein <strong>Google Sheet</strong> und wähle <strong>Erweiterungen</strong> → <strong>Apps Script</strong>.</li>
-              <li>Füge den Apps-Script-Code ein und klicke auf <strong>Speichern</strong>.</li>
+              <li>
+                Füge den
+                <button id="copy-apps-script-btn" class="inline-code-btn" type="button">App-Script-Code</button>
+                ein und klicke auf <strong>Speichern</strong>.
+              </li>
               <li>Klicke auf <strong>Bereitstellen</strong> → <strong>Neue Bereitstellung</strong> und wähle den Typ <strong>Web-App</strong>.</li>
               <li>Setze <em>Ausführen als</em> auf <strong>Ich</strong> und <em>Wer hat Zugriff</em> auf <strong>Jeder</strong>, dann auf <strong>Bereitstellen</strong> klicken.</li>
               <li>Kopiere die <strong>Web-App-URL</strong> und trage sie unten ein, um Änderungen im Sheet zu speichern.</li>
             </ol>
-        </div>
+          </div>
 
         <form id="pen-login-form" class="page-card">
           <h2>Anmeldung</h2>
