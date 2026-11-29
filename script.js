@@ -1,8 +1,20 @@
 const STORAGE_KEY_SHEET_ID = "liedermappe_sheet_id_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
-
-// Optional: falls nicht das erste Tabellenblatt genutzt werden soll, die gid angeben (sonst leer lassen "")
 const SHEET_GID = "";
+
+const pageTitleEl = document.getElementById("page-title");
+const navButtons = Array.from(document.querySelectorAll(".nav-btn[data-target]"));
+const pageViews = {
+  "view-pen": document.getElementById("view-pen"),
+  "view-home": document.getElementById("view-home"),
+  "view-settings": document.getElementById("view-settings"),
+};
+
+const VIEW_TITLES = {
+  "view-pen": "Bearbeiten",
+  "view-home": "Liedermappe",
+  "view-settings": "Einstellungen",
+};
 
 const songListEl = document.getElementById("song-list");
 const songSearchEl = document.getElementById("song-search");
@@ -11,16 +23,38 @@ const backBtn = document.getElementById("back-btn");
 const songTitleEl = document.getElementById("song-title");
 const songLyricsEl = document.getElementById("song-lyrics");
 const reloadBtn = document.getElementById("reload-btn");
-const editIdBtn = document.getElementById("edit-id-btn");
 
-const sheetModalEl = document.getElementById("sheet-modal");
 const sheetIdInputEl = document.getElementById("sheet-id-input");
 const saveSheetIdBtn = document.getElementById("save-sheet-id-btn");
 const modalErrorEl = document.getElementById("modal-error");
 
 let allSongs = [];
 let activeSongTitle = "";
-let isClosingMobileSong = false;
+
+function navigateTo(viewId) {
+  if (!pageViews[viewId]) return;
+
+  Object.entries(pageViews).forEach(([id, el]) => {
+    if (!el) return;
+    const isTarget = id === viewId;
+    el.classList.toggle("active", isTarget);
+    el.classList.toggle("hidden", !isTarget);
+  });
+
+  navButtons.forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.target === viewId);
+  });
+
+  if (pageTitleEl && VIEW_TITLES[viewId]) {
+    pageTitleEl.textContent = VIEW_TITLES[viewId];
+  }
+
+  if (viewId === "view-settings" && sheetIdInputEl) {
+    modalErrorEl?.classList.add("hidden");
+    sheetIdInputEl.value = getSavedSheetId();
+    setTimeout(() => sheetIdInputEl.focus(), 60);
+  }
+}
 
 function extractSheetId(rawValue) {
   const trimmed = (rawValue || "").trim();
@@ -58,20 +92,6 @@ async function saveSheetIdToCache(sheetId) {
       console.warn("Cache Storage nicht verfügbar:", err);
     }
   }
-}
-
-function openSheetModal(prefillValue = "") {
-  if (!sheetModalEl) return;
-  modalErrorEl?.classList.add("hidden");
-  if (sheetIdInputEl) {
-    sheetIdInputEl.value = prefillValue;
-  }
-  sheetModalEl.classList.remove("hidden");
-  setTimeout(() => sheetIdInputEl?.focus(), 50);
-}
-
-function closeSheetModal() {
-  sheetModalEl?.classList.add("hidden");
 }
 
 function buildSheetCsvUrl(sheetId, gid = "") {
@@ -128,55 +148,18 @@ function openSong(song) {
   });
 
   if (window.matchMedia("(max-width: 1024px)").matches) {
-    isClosingMobileSong = false;
-    lyricsViewEl.classList.remove("song-closing");
     lyricsViewEl.classList.add("open");
-
-    lyricsViewEl.classList.remove("song-opening");
-    void lyricsViewEl.offsetWidth;
-    lyricsViewEl.classList.add("song-opening");
-
     const editorContentEl = lyricsViewEl.querySelector(".editor-content");
     if (editorContentEl) editorContentEl.scrollTop = 0;
   }
 }
 
 function closeMobileSong() {
-  if (isClosingMobileSong || !lyricsViewEl.classList.contains("open")) {
-    return;
-  }
-
-  isClosingMobileSong = true;
   activeSongTitle = "";
-
   document.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
-
-  lyricsViewEl.classList.remove("song-opening");
-  void lyricsViewEl.offsetWidth;
-  lyricsViewEl.classList.add("song-closing");
-
-  const finishClose = () => {
-    if (!isClosingMobileSong) return;
-    isClosingMobileSong = false;
-    lyricsViewEl.classList.remove("song-closing");
-    lyricsViewEl.classList.remove("open");
-  };
-
-  const handleAnimationEnd = (event) => {
-    if (event.target === lyricsViewEl) {
-      lyricsViewEl.removeEventListener("animationend", handleAnimationEnd);
-      finishClose();
-    }
-  };
-
-  lyricsViewEl.addEventListener("animationend", handleAnimationEnd);
-
-  setTimeout(() => {
-    lyricsViewEl.removeEventListener("animationend", handleAnimationEnd);
-    finishClose();
-  }, 320);
+  lyricsViewEl.classList.remove("open");
 }
 
 function renderSongButtons(filterQuery = "") {
@@ -213,8 +196,8 @@ function renderSongButtons(filterQuery = "") {
 async function loadSongs() {
   const sheetId = getSavedSheetId();
   if (!sheetId) {
-    songListEl.textContent = "Bitte im Popup die Sheet-ID eingeben.";
-    openSheetModal("");
+    songListEl.textContent = "Bitte unten rechts über das Zahnrad die Sheet-ID eingeben.";
+    navigateTo("view-settings");
     return;
   }
 
@@ -272,9 +255,19 @@ async function handleSaveSheetId() {
 
   modalErrorEl?.classList.add("hidden");
   await saveSheetIdToCache(cleanId);
-  closeSheetModal();
+  navigateTo("view-home");
   loadSongs();
 }
+
+navButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.target;
+    if (target !== "view-home") {
+      lyricsViewEl.classList.remove("open");
+    }
+    navigateTo(target);
+  });
+});
 
 if (saveSheetIdBtn) {
   saveSheetIdBtn.addEventListener("click", handleSaveSheetId);
@@ -285,20 +278,6 @@ if (sheetIdInputEl) {
     if (event.key === "Enter") {
       event.preventDefault();
       handleSaveSheetId();
-    }
-  });
-}
-
-if (editIdBtn) {
-  editIdBtn.addEventListener("click", () => {
-    openSheetModal(getSavedSheetId());
-  });
-}
-
-if (sheetModalEl) {
-  sheetModalEl.addEventListener("click", (event) => {
-    if (event.target === sheetModalEl && getSavedSheetId()) {
-      closeSheetModal();
     }
   });
 }
@@ -318,7 +297,8 @@ if (reloadBtn) {
 }
 
 if (!getSavedSheetId()) {
-  openSheetModal("");
+  navigateTo("view-settings");
 } else {
+  navigateTo("view-home");
   loadSongs();
 }

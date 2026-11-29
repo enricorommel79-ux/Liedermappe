@@ -2,71 +2,107 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0c0918" />
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f6f8" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Liedermappe" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Liedermappe</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top-bar">
-    <span class="device-label desktop-only">PC</span>
-    <span class="device-label mobile-only">Liedermappe</span>
-    <div class="top-bar-actions">
-      <button id="edit-id-btn" class="mint-pill-btn" type="button">ID</button>
-      <button id="reload-btn" class="mint-pill-btn desktop-only" type="button">Neu laden</button>
-    </div>
+    <span id="page-title" class="page-title">Liedermappe</span>
+    <button id="reload-btn" class="dark-pill-btn desktop-only" type="button">Neu laden</button>
   </header>
 
-  <main class="workspace">
-    <aside class="sidebar">
-      <div class="search-box">
-        <input
-          id="song-search"
-          type="search"
-          placeholder="Lied suchen..."
-          autocomplete="off"
-          aria-label="Lied suchen"
-        />
+  <main class="app-main">
+    <!-- Ansicht 1: Stift (Platzhalter für spätere Funktion) -->
+    <section id="view-pen" class="page-view hidden" aria-label="Notizen und Bearbeitung">
+      <div class="page-card center-card">
+        <h2>Stift-Ansicht</h2>
+        <p class="muted-text">Die Funktion für den Stift folgt im nächsten Schritt.</p>
       </div>
-      <h2>Lieder</h2>
-      <div id="song-list" class="song-list">Lade Lieder...</div>
-    </aside>
+    </section>
 
-    <section id="lyrics-view" class="editor" aria-live="polite">
-      <div class="mobile-header mobile-only">
-        <button id="back-btn" type="button">← Zurück</button>
-      </div>
-      <div class="editor-content">
-        <div class="song-header-card">
-          <h1 id="song-title">Wähle ein Lied aus</h1>
+    <!-- Ansicht 2: Haus (Liederliste + Liedtext) -->
+    <section id="view-home" class="page-view active" aria-label="Lieder">
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="search-box">
+            <input
+              id="song-search"
+              type="search"
+              placeholder="Lied suchen..."
+              autocomplete="off"
+              aria-label="Lied suchen"
+            />
+          </div>
+          <h2>Lieder</h2>
+          <div id="song-list" class="song-list">Lade Lieder...</div>
+        </aside>
+
+        <div id="lyrics-view" class="editor" aria-live="polite">
+          <div class="mobile-header mobile-only">
+            <button id="back-btn" type="button">← Zurück</button>
+          </div>
+          <div class="editor-content">
+            <div class="song-header-card">
+              <h1 id="song-title">Wähle ein Lied aus</h1>
+            </div>
+            <pre id="song-lyrics" class="lyrics">Klicke links auf einen Song, um den Liedtext zu öffnen.</pre>
+          </div>
         </div>
-        <pre id="song-lyrics" class="lyrics">Klicke links auf einen Song, um den Liedtext zu öffnen.</pre>
+      </div>
+    </section>
+
+    <!-- Ansicht 3: Zahnrad (Sheet-ID verwalten) -->
+    <section id="view-settings" class="page-view hidden" aria-label="Sheet-ID Einstellungen">
+      <div class="page-card settings-card">
+        <h2>Google Sheet-ID</h2>
+        <input
+          id="sheet-id-input"
+          type="text"
+          placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p id="modal-error" class="error-text hidden">Bitte eine gültige Sheet-ID eingeben.</p>
+        <div class="settings-actions">
+          <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
+        </div>
       </div>
     </section>
   </main>
 
-  <div id="sheet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-card">
-      <h2 id="modal-title">Google Sheet-ID eingeben</h2>
-      <input
-        id="sheet-id-input"
-        type="text"
-        placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <p id="modal-error" class="modal-error hidden">Bitte eine gültige Sheet-ID eingeben.</p>
-      <div class="modal-actions">
-        <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
-      </div>
+  <nav class="bottom-nav-wrap" aria-label="Hauptnavigation">
+    <div class="bottom-nav">
+      <button id="nav-pen" class="nav-btn" type="button" data-target="view-pen" aria-label="Stift">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+      </button>
+
+      <button id="nav-home" class="nav-btn is-active" type="button" data-target="view-home" aria-label="Lieder">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+          <path d="M9 21v-7h6v7" />
+        </svg>
+      </button>
+
+      <button id="nav-settings" class="nav-btn" type="button" data-target="view-settings" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+        </svg>
+      </button>
     </div>
-  </div>
+  </nav>
 
   <script src="script.js"></script>
   <script>
