@@ -29,6 +29,11 @@ body {
   flex-direction: column;
 }
 
+html,
+body {
+  touch-action: manipulation;
+}
+
 /* Obere Leiste */
 .top-bar {
   display: flex;
