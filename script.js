@@ -39,6 +39,7 @@ let allSongs = [];
 let activeSong = null;
 let selectedColor = "c1";
 let highlightRules = loadHighlightRules();
+let isClosingSong = false;
 
 function escapeHtml(text) {
   return String(text)
@@ -294,6 +295,7 @@ function parseCSV(text) {
 
 function openSong(song) {
   activeSong = song;
+  isClosingSong = false;
   songTitleEl.textContent = song.title;
   renderHighlightedLyrics(song.lyrics);
 
@@ -302,18 +304,36 @@ function openSong(song) {
   });
 
   if (window.matchMedia("(max-width: 1024px)").matches) {
-    lyricsViewEl.classList.add("open");
+    lyricsViewEl.classList.remove("song-closing");
+    lyricsViewEl.classList.add("open", "song-opening");
+
     const editorContentEl = lyricsViewEl.querySelector(".editor-content");
     if (editorContentEl) editorContentEl.scrollTop = 0;
+
+    window.setTimeout(() => {
+      lyricsViewEl.classList.remove("song-opening");
+    }, 260);
   }
 }
 
 function closeMobileSong() {
+  if (isClosingSong) return;
+
   activeSong = null;
   document.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
-  lyricsViewEl.classList.remove("open");
+
+  if (!lyricsViewEl.classList.contains("open")) return;
+
+  isClosingSong = true;
+  lyricsViewEl.classList.remove("song-opening");
+  lyricsViewEl.classList.add("song-closing");
+
+  window.setTimeout(() => {
+    lyricsViewEl.classList.remove("open", "song-closing");
+    isClosingSong = false;
+  }, 220);
 }
 
 function renderSongButtons(filterQuery = "") {

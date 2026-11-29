@@ -158,6 +158,28 @@ body {
   }
 }
 
+@keyframes editorOpen {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes editorClose {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
 .page-view.active {
   animation: viewEnter 0.2s ease-out;
 }
@@ -600,6 +622,15 @@ mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
     flex-direction: column;
   }
 
+  .editor.open.song-opening {
+    animation: editorOpen 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .editor.open.song-closing {
+    animation: editorClose 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
+  }
+
   .mobile-header {
     display: flex;
     align-items: center;
@@ -632,4 +663,5 @@ mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
     gap: 0.75rem;
     padding: 0 0.5rem;
   }
+
 }
