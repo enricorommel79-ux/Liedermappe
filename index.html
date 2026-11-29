@@ -29,10 +29,14 @@
     <section id="view-pen" class="page-view hidden" aria-label="Abschnitte bearbeiten">
       <div class="pen-stack">
         <div id="pen-intro-card" class="page-card">
-          <h2>Abschnitte bearbeiten</h2>
-          <p class="muted-text pen-description">
-            Hier kannst du die Reihenfolge von Vers, Chorus und weiteren Teilen eines Liedes anpassen und direkt im Google Sheet speichern. Trage dazu zuerst deine Web-App-URL ein.
-          </p>
+          <h2>Bearbeiten einrichten</h2>
+          <ol class="pen-steps">
+              <li>Öffne dein <strong>Google Sheet</strong> und wähle <strong>Erweiterungen</strong> → <strong>Apps Script</strong>.</li>
+              <li>Füge den Apps-Script-Code ein und klicke auf <strong>Speichern</strong>.</li>
+              <li>Klicke auf <strong>Bereitstellen</strong> → <strong>Neue Bereitstellung</strong> und wähle den Typ <strong>Web-App</strong>.</li>
+              <li>Setze <em>Ausführen als</em> auf <strong>Ich</strong> und <em>Wer hat Zugriff</em> auf <strong>Jeder</strong>, dann auf <strong>Bereitstellen</strong> klicken.</li>
+              <li>Kopiere die <strong>Web-App-URL</strong> und trage sie unten ein, um Änderungen im Sheet zu speichern.</li>
+            </ol>
         </div>
 
         <form id="pen-login-form" class="page-card">
