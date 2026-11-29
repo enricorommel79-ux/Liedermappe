@@ -12,7 +12,7 @@ const pageViews = {
 };
 
 const VIEW_TITLES = {
-  "view-pen": "Stift",
+  "view-pen": "Bearbeiten",
   "view-home": "Liedermappe",
   "view-settings": "Einstellungen",
 };
@@ -92,7 +92,7 @@ function renderHighlightedLyrics(lyricsText) {
 
   const sortedWords = Array.from(wordToColor.keys()).sort((a, b) => b.length - a.length);
   const pattern = sortedWords.map((w) => escapeRegExp(escapeHtml(w))).join("|");
-  const regex = new RegExp(`(${pattern})`, "giu");
+  const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(${pattern})(?![\\p{L}\\p{N}_])`, "giu");
 
   songLyricsEl.innerHTML = safeText.replace(regex, (match) => {
     const color = wordToColor.get(match.toLowerCase()) || "c1";
