@@ -1,4 +1,5 @@
 const STORAGE_KEY_SHEET_ID = "liedermappe_sheet_id_v1";
+const STORAGE_KEY_HIGHLIGHTS = "liedermappe_highlights_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const SHEET_GID = "";
 
@@ -11,7 +12,7 @@ const pageViews = {
 };
 
 const VIEW_TITLES = {
-  "view-pen": "Bearbeiten",
+  "view-pen": "Stift",
   "view-home": "Liedermappe",
   "view-settings": "Einstellungen",
 };
@@ -28,8 +29,158 @@ const sheetIdInputEl = document.getElementById("sheet-id-input");
 const saveSheetIdBtn = document.getElementById("save-sheet-id-btn");
 const modalErrorEl = document.getElementById("modal-error");
 
+const highlightWordsInputEl = document.getElementById("highlight-words-input");
+const colorSwatches = Array.from(document.querySelectorAll(".color-swatch[data-color]"));
+const addHighlightBtn = document.getElementById("add-highlight-btn");
+const highlightErrorEl = document.getElementById("highlight-error");
+const highlightRulesListEl = document.getElementById("highlight-rules-list");
+
 let allSongs = [];
-let activeSongTitle = "";
+let activeSong = null;
+let selectedColor = "c1";
+let highlightRules = loadHighlightRules();
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function loadHighlightRules() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_HIGHLIGHTS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.warn("Konnte Hervorhebungsregeln nicht laden:", err);
+    return [];
+  }
+}
+
+function saveHighlightRules() {
+  try {
+    localStorage.setItem(STORAGE_KEY_HIGHLIGHTS, JSON.stringify(highlightRules));
+  } catch (err) {
+    console.warn("Konnte Hervorhebungsregeln nicht speichern:", err);
+  }
+}
+
+function renderHighlightedLyrics(lyricsText) {
+  const safeText = escapeHtml(lyricsText);
+  const wordToColor = new Map();
+
+  highlightRules.forEach((rule) => {
+    rule.words.forEach((w) => {
+      const clean = w.trim();
+      if (clean) {
+        wordToColor.set(clean.toLowerCase(), rule.color);
+      }
+    });
+  });
+
+  if (wordToColor.size === 0) {
+    songLyricsEl.textContent = lyricsText;
+    return;
+  }
+
+  const sortedWords = Array.from(wordToColor.keys()).sort((a, b) => b.length - a.length);
+  const pattern = sortedWords.map((w) => escapeRegExp(escapeHtml(w))).join("|");
+  const regex = new RegExp(`(${pattern})`, "giu");
+
+  songLyricsEl.innerHTML = safeText.replace(regex, (match) => {
+    const color = wordToColor.get(match.toLowerCase()) || "c1";
+    return `<mark class="word-hl" data-color="${color}">${match}</mark>`;
+  });
+}
+
+function renderHighlightRulesList() {
+  if (!highlightRulesListEl) return;
+  highlightRulesListEl.innerHTML = "";
+
+  if (highlightRules.length === 0) {
+    return;
+  }
+
+  highlightRules.forEach((rule) => {
+    const item = document.createElement("div");
+    item.className = "highlight-rule-item";
+
+    const info = document.createElement("div");
+    info.className = "highlight-rule-info";
+
+    const dot = document.createElement("span");
+    dot.className = "highlight-dot";
+    dot.dataset.color = rule.color;
+
+    const label = document.createElement("span");
+    label.textContent = rule.words.join(", ");
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "delete-rule-btn";
+    delBtn.textContent = "Löschen";
+    delBtn.addEventListener("click", () => {
+      highlightRules = highlightRules.filter((r) => r.id !== rule.id);
+      saveHighlightRules();
+      renderHighlightRulesList();
+      if (activeSong) {
+        renderHighlightedLyrics(activeSong.lyrics);
+      }
+    });
+
+    info.appendChild(dot);
+    info.appendChild(label);
+    item.appendChild(info);
+    item.appendChild(delBtn);
+    highlightRulesListEl.appendChild(item);
+  });
+}
+
+function selectColor(colorKey) {
+  selectedColor = colorKey;
+  colorSwatches.forEach((btn) => {
+    btn.classList.toggle("is-selected", btn.dataset.color === colorKey);
+  });
+}
+
+function handleAddHighlightRule() {
+  const rawInput = (highlightWordsInputEl?.value || "").trim();
+  const words = rawInput
+    .split(",")
+    .map((w) => w.trim())
+    .filter((w) => w.length > 0);
+
+  if (words.length === 0) {
+    highlightErrorEl?.classList.remove("hidden");
+    highlightWordsInputEl?.focus();
+    return;
+  }
+
+  highlightErrorEl?.classList.add("hidden");
+  highlightRules.push({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    words,
+    color: selectedColor,
+  });
+
+  saveHighlightRules();
+  renderHighlightRulesList();
+
+  if (highlightWordsInputEl) {
+    highlightWordsInputEl.value = "";
+  }
+
+  if (activeSong) {
+    renderHighlightedLyrics(activeSong.lyrics);
+  }
+}
 
 function navigateTo(viewId) {
   if (!pageViews[viewId]) return;
@@ -49,10 +200,13 @@ function navigateTo(viewId) {
     pageTitleEl.textContent = VIEW_TITLES[viewId];
   }
 
-  if (viewId === "view-settings" && sheetIdInputEl) {
+  if (viewId === "view-settings") {
     modalErrorEl?.classList.add("hidden");
-    sheetIdInputEl.value = getSavedSheetId();
-    setTimeout(() => sheetIdInputEl.focus(), 60);
+    highlightErrorEl?.classList.add("hidden");
+    if (sheetIdInputEl) {
+      sheetIdInputEl.value = getSavedSheetId();
+    }
+    renderHighlightRulesList();
   }
 }
 
@@ -139,9 +293,9 @@ function parseCSV(text) {
 }
 
 function openSong(song) {
-  activeSongTitle = song.title;
+  activeSong = song;
   songTitleEl.textContent = song.title;
-  songLyricsEl.textContent = song.lyrics;
+  renderHighlightedLyrics(song.lyrics);
 
   document.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.title === song.title);
@@ -155,7 +309,7 @@ function openSong(song) {
 }
 
 function closeMobileSong() {
-  activeSongTitle = "";
+  activeSong = null;
   document.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
@@ -184,7 +338,7 @@ function renderSongButtons(filterQuery = "") {
     btn.dataset.title = song.title;
     btn.textContent = song.title;
 
-    if (song.title === activeSongTitle) {
+    if (activeSong && song.title === activeSong.title) {
       btn.classList.add("active");
     }
 
@@ -259,6 +413,25 @@ async function handleSaveSheetId() {
   loadSongs();
 }
 
+colorSwatches.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectColor(btn.dataset.color);
+  });
+});
+
+if (addHighlightBtn) {
+  addHighlightBtn.addEventListener("click", handleAddHighlightRule);
+}
+
+if (highlightWordsInputEl) {
+  highlightWordsInputEl.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleAddHighlightRule();
+    }
+  });
+}
+
 navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.target;
@@ -295,6 +468,8 @@ if (backBtn) {
 if (reloadBtn) {
   reloadBtn.addEventListener("click", loadSongs);
 }
+
+renderHighlightRulesList();
 
 if (!getSavedSheetId()) {
   navigateTo("view-settings");

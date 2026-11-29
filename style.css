@@ -2,7 +2,7 @@
    ZENTRALE DESIGN-VARIABLEN
    ========================================================================== */
 :root {
-  /* Farben */
+  /* Farben: Basis */
   --bg-app: #f5f6f8;
   --bg-surface: #ffffff;
   --bg-surface-subtle: #f0f1f4;
@@ -11,6 +11,7 @@
   --text-inverse: #ffffff;
   --text-danger: #d93848;
 
+  /* Farben: Navigation & Buttons */
   --accent-dark: #181a1f;
   --accent-dark-hover: #2a2d35;
   --nav-bg: #1c1d21;
@@ -18,6 +19,19 @@
   --nav-active-bg: #ffffff;
   --nav-active-icon: #181a1f;
 
+  /* Farben: 10 Hervorhebungsfarben */
+  --hl-c1: #fff08a;
+  --hl-c2: #b8f5d4;
+  --hl-c3: #bfe6ff;
+  --hl-c4: #dfd0ff;
+  --hl-c5: #ffc7df;
+  --hl-c6: #ffd8b5;
+  --hl-c7: #ffb8b2;
+  --hl-c8: #b5f0ee;
+  --hl-c9: #dcf79e;
+  --hl-c10: #e8dec8;
+
+  /* Rahmen & Linien */
   --border-subtle: #e6e8ec;
 
   /* Radien */
@@ -25,6 +39,7 @@
   --radius-card-lg: 24px;
   --radius-card-md: 18px;
   --radius-input: 16px;
+  --radius-mark: 6px;
   --radius-nav: 999px;
 
   /* Größen & Abstände */
@@ -32,6 +47,7 @@
   --nav-circle-size: 48px;
   --nav-bottom-gap: 1rem;
   --space-page: 1.25rem;
+  --space-card-gap: 1.15rem;
   --font-main: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Schatten */
@@ -146,24 +162,34 @@ body {
   animation: viewEnter 0.2s ease-out;
 }
 
-.page-card {
-  max-width: 460px;
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 480px;
   width: calc(100% - 2 * var(--space-page));
-  margin: 2rem auto;
+  margin: 1.5rem auto;
+}
+
+.page-card {
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card-lg);
   box-shadow: var(--shadow-card);
-  padding: 1.75rem 1.5rem;
+  padding: 1.5rem;
 }
 
 .center-card {
+  max-width: 480px;
+  width: calc(100% - 2 * var(--space-page));
+  margin: 2rem auto;
   text-align: center;
 }
 
 .page-card h2 {
-  margin: 0 0 0.75rem 0;
-  font-size: 1.2rem;
+  margin: 0 0 var(--space-card-gap) 0;
+  font-size: 1.15rem;
   font-weight: 700;
   text-align: center;
 }
@@ -174,7 +200,22 @@ body {
   font-size: 0.95rem;
 }
 
-#sheet-id-input {
+#save-sheet-id-btn,
+#add-highlight-btn {
+  margin: 0;
+  padding: 0.8rem 1.65rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-inverse);
+  background-color: var(--accent-dark);
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  box-shadow: var(--shadow-pill);
+}
+
+#sheet-id-input,
+#highlight-words-input {
   width: 100%;
   padding: 0.85rem 1rem;
   font-size: 0.95rem;
@@ -186,9 +227,52 @@ body {
   outline: none;
 }
 
-#sheet-id-input:focus {
+#sheet-id-input:focus,
+#highlight-words-input:focus {
   background-color: var(--bg-surface);
   border-color: var(--accent-dark);
+}
+
+/* 10-Farben-Auswahl */
+.color-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.65rem;
+  justify-items: center;
+  margin-top: var(--space-card-gap);
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-card-gap);
+}
+
+.color-swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--border-subtle);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.color-swatch[data-color="c1"] { background-color: var(--hl-c1); }
+.color-swatch[data-color="c2"] { background-color: var(--hl-c2); }
+.color-swatch[data-color="c3"] { background-color: var(--hl-c3); }
+.color-swatch[data-color="c4"] { background-color: var(--hl-c4); }
+.color-swatch[data-color="c5"] { background-color: var(--hl-c5); }
+.color-swatch[data-color="c6"] { background-color: var(--hl-c6); }
+.color-swatch[data-color="c7"] { background-color: var(--hl-c7); }
+.color-swatch[data-color="c8"] { background-color: var(--hl-c8); }
+.color-swatch[data-color="c9"] { background-color: var(--hl-c9); }
+.color-swatch[data-color="c10"] { background-color: var(--hl-c10); }
+
+.color-swatch.is-selected {
+  border-color: var(--accent-dark);
+  box-shadow: 0 0 0 3px rgba(24, 26, 31, 0.16);
+  transform: scale(1.08);
 }
 
 .error-text {
@@ -206,11 +290,12 @@ body {
 .settings-actions {
   display: flex;
   justify-content: center;
-  margin-top: 1.25rem;
+  margin-top: 1.2rem;
 }
 
-#save-sheet-id-btn {
-  padding: 0.8rem 1.75rem;
+#save-sheet-id-btn,
+#add-highlight-btn {
+  padding: 0.8rem 1.65rem;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-inverse);
@@ -220,6 +305,81 @@ body {
   cursor: pointer;
   box-shadow: var(--shadow-pill);
 }
+
+/* Gespeicherte Wort-Regeln */
+.highlight-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1.15rem;
+}
+
+.highlight-rule-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background-color: var(--bg-surface-subtle);
+  border-radius: var(--radius-card-md);
+}
+
+.highlight-rule-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.highlight-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(20, 22, 26, 0.18);
+  flex-shrink: 0;
+}
+
+.highlight-dot[data-color="c1"] { background-color: var(--hl-c1); }
+.highlight-dot[data-color="c2"] { background-color: var(--hl-c2); }
+.highlight-dot[data-color="c3"] { background-color: var(--hl-c3); }
+.highlight-dot[data-color="c4"] { background-color: var(--hl-c4); }
+.highlight-dot[data-color="c5"] { background-color: var(--hl-c5); }
+.highlight-dot[data-color="c6"] { background-color: var(--hl-c6); }
+.highlight-dot[data-color="c7"] { background-color: var(--hl-c7); }
+.highlight-dot[data-color="c8"] { background-color: var(--hl-c8); }
+.highlight-dot[data-color="c9"] { background-color: var(--hl-c9); }
+.highlight-dot[data-color="c10"] { background-color: var(--hl-c10); }
+
+.delete-rule-btn {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+/* Markierungen im Liedtext */
+mark.word-hl {
+  color: var(--text-primary);
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-mark);
+}
+
+mark.word-hl[data-color="c1"] { background-color: var(--hl-c1); }
+mark.word-hl[data-color="c2"] { background-color: var(--hl-c2); }
+mark.word-hl[data-color="c3"] { background-color: var(--hl-c3); }
+mark.word-hl[data-color="c4"] { background-color: var(--hl-c4); }
+mark.word-hl[data-color="c5"] { background-color: var(--hl-c5); }
+mark.word-hl[data-color="c6"] { background-color: var(--hl-c6); }
+mark.word-hl[data-color="c7"] { background-color: var(--hl-c7); }
+mark.word-hl[data-color="c8"] { background-color: var(--hl-c8); }
+mark.word-hl[data-color="c9"] { background-color: var(--hl-c9); }
+mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
 
 /* ==========================================================================
    LIEDERLISTE & LIEDTEXT

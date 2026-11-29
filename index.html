@@ -59,20 +59,53 @@
       </div>
     </section>
 
-    <!-- Ansicht 3: Zahnrad (Sheet-ID verwalten) -->
-    <section id="view-settings" class="page-view hidden" aria-label="Sheet-ID Einstellungen">
-      <div class="page-card settings-card">
-        <h2>Google Sheet-ID</h2>
-        <input
-          id="sheet-id-input"
-          type="text"
-          placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
-          autocomplete="off"
-          spellcheck="false"
-        />
-        <p id="modal-error" class="error-text hidden">Bitte eine gültige Sheet-ID eingeben.</p>
-        <div class="settings-actions">
-          <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
+    <!-- Ansicht 3: Zahnrad (Sheet-ID & Wort-Hervorhebung) -->
+    <section id="view-settings" class="page-view hidden" aria-label="Einstellungen">
+      <div class="settings-stack">
+        <div class="page-card settings-card">
+          <h2>Google Sheet-ID</h2>
+          <input
+            id="sheet-id-input"
+            type="text"
+            placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <p id="modal-error" class="error-text hidden">Bitte eine gültige Sheet-ID eingeben.</p>
+          <div class="settings-actions">
+            <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
+          </div>
+        </div>
+
+        <div class="page-card settings-card">
+          <h2>Wörter farblich hervorheben</h2>
+          <input
+            id="highlight-words-input"
+            type="text"
+            placeholder="Wörter eingeben (z. B. Vers, Chorus)"
+            autocomplete="off"
+          />
+
+          <div id="color-picker" class="color-picker" role="radiogroup" aria-label="Farbe auswählen">
+            <button type="button" class="color-swatch is-selected" data-color="c1" aria-label="Gelb"></button>
+            <button type="button" class="color-swatch" data-color="c2" aria-label="Mintgrün"></button>
+            <button type="button" class="color-swatch" data-color="c3" aria-label="Himmelblau"></button>
+            <button type="button" class="color-swatch" data-color="c4" aria-label="Flieder"></button>
+            <button type="button" class="color-swatch" data-color="c5" aria-label="Rosa"></button>
+            <button type="button" class="color-swatch" data-color="c6" aria-label="Pfirsich"></button>
+            <button type="button" class="color-swatch" data-color="c7" aria-label="Koralle"></button>
+            <button type="button" class="color-swatch" data-color="c8" aria-label="Türkis"></button>
+            <button type="button" class="color-swatch" data-color="c9" aria-label="Limette"></button>
+            <button type="button" class="color-swatch" data-color="c10" aria-label="Sand"></button>
+          </div>
+
+          <p id="highlight-error" class="error-text hidden">Bitte mindestens ein Wort eingeben.</p>
+
+          <div class="settings-actions">
+            <button id="add-highlight-btn" type="button">Hervorhebung speichern</button>
+          </div>
+
+          <div id="highlight-rules-list" class="highlight-rules-list"></div>
         </div>
       </div>
     </section>
