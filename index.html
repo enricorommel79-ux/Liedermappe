@@ -16,15 +16,122 @@
 <body>
   <header class="top-bar">
     <span id="page-title" class="page-title">Liedermappe</span>
-    <button id="reload-btn" class="dark-pill-btn desktop-only" type="button">Neu laden</button>
+    <div class="top-bar-actions">
+      <button id="pen-logout-btn" class="dark-pill-btn hidden" type="button">Abmelden</button>
+      <button id="reload-btn" class="dark-pill-btn desktop-only hidden" type="button">Neu laden</button>
+    </div>
   </header>
 
   <main class="app-main">
     <!-- Ansicht 1: Stift (Platzhalter für spätere Funktion) -->
-    <section id="view-pen" class="page-view hidden" aria-label="Notizen und Bearbeitung">
-      <div class="page-card center-card">
-        <h2>Stift-Ansicht</h2>
-        <p class="muted-text">Die Funktion wird in Kürze verfügbar sein.</p>
+    <!-- Ansicht 1: Stift (Beschreibung, Anmeldeformular & Abschnitte bearbeiten) -->
+    <!-- Ansicht 1: Stift (Erklärung & Anmeldung vor Login, danach nur Liedauswahl + Abmelden + Reihenfolge) -->
+    <section id="view-pen" class="page-view hidden" aria-label="Abschnitte bearbeiten">
+      <div class="pen-stack">
+        <div id="pen-intro-card" class="page-card">
+          <h2>Abschnitte bearbeiten</h2>
+          <p class="muted-text pen-description">
+            Hier kannst du die Reihenfolge von Vers, Chorus und weiteren Teilen eines Liedes anpassen und direkt im Google Sheet speichern. Trage dazu zuerst deine Web-App-URL ein.
+          </p>
+        </div>
+
+        <form id="pen-login-form" class="page-card">
+          <h2>Anmeldung</h2>
+          <div class="pen-field-group">
+            <label for="pen-webapp-url-input" class="field-label">Google Apps Script Web-App-URL</label>
+            <input
+              id="pen-webapp-url-input"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          <p id="pen-login-error" class="error-text hidden"></p>
+          <div class="settings-actions">
+            <button id="pen-login-btn" type="submit">Anmelden &amp; freischalten</button>
+          </div>
+        </form>
+
+        <div id="pen-editor-area" class="pen-editor-area hidden">
+          <div class="page-card">
+            <h2>Lied auswählen</h2>
+            <div class="pen-field-group">
+              <label for="pen-song-select" class="field-label">Lied</label>
+              <select id="pen-song-select" class="pen-select">
+                <option value="">-- Lied wählen --</option>
+              </select>
+            </div>
+            <div class="pen-field-group">
+              <button id="new-song-btn" class="pen-full-btn" type="button">+ Neues Lied</button>
+            </div>
+            <p id="pen-status" class="pen-status hidden"></p>
+          </div>
+
+          <div id="new-song-card" class="page-card hidden" aria-label="Neues Lied anlegen">
+            <h2>Neues Lied</h2>
+            <div class="pen-field-group">
+              <label for="new-song-title-input" class="field-label">Liedtitel</label>
+              <input
+                id="new-song-title-input"
+                type="text"
+                placeholder="z. B. Großer Gott, wir loben dich"
+                autocomplete="off"
+              />
+            </div>
+            <div class="settings-actions">
+              <button id="create-song-draft-btn" type="button">Abschnitte starten</button>
+            </div>
+          </div>
+
+          <div id="arrangement-bar" class="page-card arrangement-bar hidden" aria-label="Ablauf, Namen und Texte">
+            <div class="arrangement-header">
+              <div class="arrangement-title-group">
+                <span class="arrangement-label">Reihenfolge (Vers / Chorus)</span>
+                <button
+                  id="reset-arrangement-btn"
+                  class="arrangement-icon-btn"
+                  type="button"
+                  aria-label="Auf Original zurücksetzen"
+                  title="Auf Original zurücksetzen"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="arrangement-chips" class="arrangement-chips"></div>
+
+            <div id="section-editor-panel" class="section-editor-panel hidden">
+              <div class="pen-field-group">
+                <label for="section-label-input" class="field-label">Abschnittsname (z. B. Vers 1, Chorus)</label>
+                <input
+                  id="section-label-input"
+                  type="text"
+                  placeholder="Abschnittsname eingeben"
+                  autocomplete="off"
+                />
+              </div>
+              <div class="pen-field-group">
+                <label for="section-body-textarea" class="field-label">Text des Abschnitts</label>
+                <textarea
+                  id="section-body-textarea"
+                  class="section-textarea"
+                  rows="5"
+                  placeholder="Zeilen dieses Abschnitts eingeben..."
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="editor-footer-actions">
+              <button id="cancel-sheet-edit-btn" class="secondary-pill-btn" type="button">Abbrechen</button>
+              <button id="save-sheet-order-btn" class="primary-pill-btn" type="button">Speichern</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
