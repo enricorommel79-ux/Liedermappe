@@ -64,13 +64,27 @@
       <div class="settings-stack">
         <div class="page-card settings-card">
           <h2>Google Sheet-ID</h2>
-          <input
-            id="sheet-id-input"
-            type="text"
-            placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
-            autocomplete="off"
-            spellcheck="false"
-          />
+          <div class="input-with-icon">
+            <button id="scan-qr-btn" class="input-qr-btn" type="button" aria-label="QR-Code für Sheet-ID scannen" title="QR-Code scannen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                <rect x="7" y="7" width="3" height="3" />
+                <rect x="14" y="7" width="3" height="3" />
+                <rect x="7" y="14" width="3" height="3" />
+                <path d="M14 14h3v3h-3z" />
+              </svg>
+            </button>
+            <input
+              id="sheet-id-input"
+              type="text"
+              placeholder="z. B. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
           <p id="modal-error" class="error-text hidden">Bitte eine gültige Sheet-ID eingeben.</p>
           <div class="settings-actions">
             <button id="save-sheet-id-btn" type="button">Speichern &amp; laden</button>
