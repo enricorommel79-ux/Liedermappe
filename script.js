@@ -667,7 +667,9 @@ function populatePenSongSelect() {
 
   if (!isCreatingNewSong && previousTitle && allSongs.some((s) => s.title === previousTitle)) {
     penSongSelectEl.value = previousTitle;
-    loadSongIntoPen(previousTitle);
+    if (!editingSong || editingSong.title !== previousTitle || currentSections.length === 0) {
+      loadSongIntoPen(previousTitle);
+    }
   }
 }
 
@@ -751,8 +753,21 @@ function renderSectionEditorPanel() {
   }
 
   sectionEditorPanelEl.classList.remove("hidden");
-  sectionLabelInputEl.value = section.label;
-  sectionBodyTextareaEl.value = section.body;
+  if (sectionLabelInputEl.value !== section.label) {
+    sectionLabelInputEl.value = section.label;
+  }
+  if (sectionBodyTextareaEl.value !== section.body) {
+    sectionBodyTextareaEl.value = section.body;
+  }
+}
+
+function updateSelectedChipLabelText() {
+  const section = currentSections[selectedSectionIdx];
+  if (!section || !arrangementChipsEl) return;
+  const selectedChip = arrangementChipsEl.querySelector(".arrangement-chip.is-selected .chip-select-btn");
+  if (selectedChip) {
+    selectedChip.textContent = section.label || `Teil ${selectedSectionIdx + 1}`;
+  }
 }
 
 function renderArrangementChips() {
@@ -1086,7 +1101,7 @@ sectionLabelInputEl?.addEventListener("input", (event) => {
   const section = currentSections[selectedSectionIdx];
   if (!section) return;
   section.label = event.target.value;
-  renderArrangementChips();
+  updateSelectedChipLabelText();
 });
 
 sectionBodyTextareaEl?.addEventListener("input", (event) => {
@@ -1139,4 +1154,3 @@ if (!getSavedSheetId()) {
   navigateTo("view-home");
   loadSongs();
 }
-```[cite: 3]
