@@ -1,7 +1,9 @@
 const STORAGE_KEY_SHEET_ID = "liedermappe_sheet_id_v1";
 const STORAGE_KEY_HIGHLIGHTS = "liedermappe_highlights_v1";
 const STORAGE_KEY_WEBAPP_URL = "liedermappe_webapp_url_v1";
+const STORAGE_KEY_PEN_AUTH = "liedermappe_pen_auth_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
+const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 
 const APPS_SCRIPT_CODE = `function doPost(e) {
@@ -107,8 +109,8 @@ let isClosingSong = false;
 let selectedColor = "c1";
 let highlightRules = loadHighlightRules();
 
-let isPenAuthenticated = false;
-let activeWebappUrl = "";
+let activeWebappUrl = getSavedWebappUrl();
+let isPenAuthenticated = getSavedPenAuth() && Boolean(activeWebappUrl);
 let editingSong = null;
 let isCreatingNewSong = false;
 let currentSections = [];
@@ -182,6 +184,36 @@ function saveWebappUrl(url) {
   try {
     localStorage.setItem(STORAGE_KEY_WEBAPP_URL, url.trim());
   } catch (_) {}
+}
+
+function getSavedPenAuth() {
+  try {
+    return localStorage.getItem(STORAGE_KEY_PEN_AUTH) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+async function savePenAuthState(isAuthenticated) {
+  const value = isAuthenticated ? "1" : "0";
+  try {
+    localStorage.setItem(STORAGE_KEY_PEN_AUTH, value);
+  } catch (err) {
+    console.warn("Konnte Anmeldestatus nicht in localStorage speichern:", err);
+  }
+
+  if ("caches" in window) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const response = new Response(
+        JSON.stringify({ authenticated: Boolean(isAuthenticated), savedAt: Date.now() }),
+        { headers: { "Content-Type": "application/json" } }
+      );
+      await cache.put(PEN_AUTH_CACHE_KEY, response);
+    } catch (err) {
+      console.warn("Cache Storage für Anmeldestatus fehlgeschlagen:", err);
+    }
+  }
 }
 
 function showCopyFeedback(message, isError = false) {
@@ -896,12 +928,14 @@ function handlePenLogin(event) {
   activeWebappUrl = url;
   isPenAuthenticated = true;
   saveWebappUrl(url);
+  savePenAuthState(true);
   syncPenViewState();
 }
 
 async function handleSaveOrderToSheet() {
   if (!isPenAuthenticated || !activeWebappUrl) {
     isPenAuthenticated = false;
+    savePenAuthState(false);
     syncPenViewState();
     setPenLoginError("Bitte zuerst die Web-App-URL eingeben.");
     return;
@@ -1032,6 +1066,7 @@ createSongDraftBtn?.addEventListener("click", createNewSongDraft);
 
 penLogoutBtn?.addEventListener("click", () => {
   isPenAuthenticated = false;
+  savePenAuthState(false);
   isCreatingNewSong = false;
   editingSong = null;
   currentSections = [];
@@ -1104,3 +1139,4 @@ if (!getSavedSheetId()) {
   navigateTo("view-home");
   loadSongs();
 }
+```[cite: 3]
