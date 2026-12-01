@@ -395,7 +395,7 @@ body {
 }
 
 /* ==========================================================================
-   6. ANSICHT: LIEDERLISTE & LIEDTEXT (HOME)
+   6. ANSICHT: LIEDERLISTE, SETLISTE & LIEDTEXT
    ========================================================================== */
 .workspace {
   display: flex;
@@ -447,6 +447,10 @@ body {
 
 .song-btn {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   text-align: left;
   padding: 1rem 1.2rem;
   background-color: var(--bg-surface);
@@ -460,11 +464,104 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+.song-btn-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .song-btn.active {
   background-color: var(--accent-dark);
   border-color: var(--accent-dark);
   color: var(--text-inverse);
   box-shadow: var(--shadow-pill);
+}
+
+/* Stern-Icon innerhalb der Liederbuttons */
+.song-star-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  padding: 0.15rem;
+  border-radius: var(--radius-pill);
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.song-btn.active .song-star-icon {
+  color: var(--nav-icon-idle);
+}
+
+.song-star-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.song-star-icon.is-starred,
+.song-btn.active .song-star-icon.is-starred {
+  color: #eab308;
+}
+
+.song-star-icon.is-starred svg {
+  fill: #facc15;
+}
+
+.song-star-icon:active {
+  transform: scale(0.88);
+}
+
+/* Setlisten-Zeile & Entfernen-Button */
+.song-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.song-row .song-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.setlist-remove-btn {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card-md);
+  background-color: var(--bg-surface);
+  color: var(--text-danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.setlist-remove-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.setlist-remove-btn:active {
+  transform: scale(0.95);
+}
+
+.setlist-status {
+  margin: 0 0 0.75rem 0.25rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.setlist-status.is-error {
+  color: var(--text-danger);
+}
+
+.setlist-status.hidden {
+  display: none;
 }
 
 /* Liedtext-Anzeige (volle Breite mit normalem Seitenabstand) */
@@ -737,7 +834,16 @@ body {
   line-height: 1.5;
 }
 
-/* Fußzeile im Editor: Abbrechen & Speichern nebeneinander */
+/* Fußzeile im Editor: Löschen, Abbrechen & Speichern nebeneinander */
+.editor-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
 
 .danger-pill-btn {
   flex: 1;
@@ -769,16 +875,6 @@ body {
 
 .danger-pill-btn:active {
   transform: scale(0.97);
-}
-
-.editor-footer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
 }
 
 .secondary-pill-btn,
@@ -1044,7 +1140,8 @@ mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
     padding: 1rem 1.15rem 1.5rem;
   }
 
-  #back-btn {
+  #back-btn,
+  #setlist-back-btn {
     padding: 0.5rem 1.05rem;
     font-size: 0.92rem;
     font-weight: 600;
