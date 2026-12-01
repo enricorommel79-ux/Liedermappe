@@ -6,6 +6,7 @@ const STORAGE_KEY_SETLIST = "liedermappe_setlist_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
+const AUTO_SYNC_INTERVAL_MS = 15000;
 
 const APPS_SCRIPT_CODE = `function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -52,7 +53,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
 
     if (action === "delete") {
       if (matchedRowIndex !== -1) {
-        sheet.deleteRow(matchedRowIndex);
+        sheet.getRange(matchedRowIndex, 1, 1, 3).clearContent();
         return jsonResponse({ ok: true, action: "delete", title: songTitle });
       }
       return jsonResponse({ ok: false, error: "Lied im Sheet nicht gefunden." });
@@ -66,7 +67,18 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       return jsonResponse({ ok: true, action: "update", row: matchedRowIndex, title: songTitle });
     }
 
-    const targetRow = Math.max(2, lastRow + 1);
+    let targetRow = 2;
+    if (lastRow >= 2) {
+      const colA = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      let lastSongRow = 1;
+      for (let i = 0; i < colA.length; i++) {
+        if (String(colA[i][0] || "").trim() !== "") {
+          lastSongRow = i + 2;
+        }
+      }
+      targetRow = lastSongRow + 1;
+    }
+
     sheet.getRange(targetRow, 1).setValue(songTitle);
     sheet.getRange(targetRow, 2).setValue(newLyrics);
 
@@ -186,6 +198,7 @@ let currentSections = [];
 let currentOrderIndices = [];
 let selectedSectionIdx = 0;
 let copyFeedbackTimeoutId = null;
+let autoSyncTimerId = null;
 
 /* ==========================================================================
    HILFSFUNKTIONEN & CACHE-SPEICHER
@@ -892,7 +905,7 @@ function renderSongButtons(filterQuery = "") {
   });
 }
 
-async function loadSongs() {
+async function loadSongs(silent = false) {
   const sheetId = getSavedSheetId();
   if (!sheetId) {
     songListEl.textContent = "Bitte unten rechts über das Zahnrad die Sheet-ID eingeben.";
@@ -900,7 +913,9 @@ async function loadSongs() {
     return;
   }
 
-  songListEl.textContent = "Lade Lieder...";
+  if (!silent && allSongs.length === 0) {
+    songListEl.textContent = "Lade Lieder...";
+  }
   const baseCsvUrl = buildSheetCsvUrl(sheetId, SHEET_GID);
 
   try {
@@ -928,10 +943,12 @@ async function loadSongs() {
 
     const rows = parseCSV(csvText);
 
-    if (rows.length >= 1 && rows[0] && typeof rows[0][3] === "string") {
-      setlistTitles = parseSetlistRowValue(rows[0][3]);
-      saveSetlistLocal(setlistTitles);
-    }
+    const rawCellD1 =
+      rows.length >= 1 && Array.isArray(rows[0]) && rows[0].length > 3
+        ? rows[0][3]
+        : "";
+    setlistTitles = parseSetlistRowValue(rawCellD1);
+    saveSetlistLocal(setlistTitles);
 
     allSongs = rows
       .slice(1)
@@ -941,6 +958,41 @@ async function loadSongs() {
         lyrics: (row[1] || "Kein Liedtext vorhanden.").trim(),
       }));
 
+    if (activeSong) {
+      const updatedActive = allSongs.find((s) => s.title === activeSong.title);
+      if (updatedActive) {
+        activeSong = updatedActive;
+        songTitleEl.textContent = updatedActive.title;
+        renderHighlightedLyricsInto(songLyricsEl, updatedActive.lyrics);
+      } else {
+        resetSongSelection();
+        songTitleEl.textContent = "Wähle ein Lied aus";
+        songLyricsEl.textContent = "Klicke links auf einen Song, um den Liedtext zu öffnen.";
+        lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
+      }
+    }
+
+    if (activeSetlistSong) {
+      const stillInSetlist = setlistTitles.some(
+        (t) => t.trim().toLowerCase() === activeSetlistSong.title.trim().toLowerCase()
+      );
+      const updatedSetlistSong = stillInSetlist
+        ? allSongs.find((s) => s.title === activeSetlistSong.title)
+        : null;
+
+      if (updatedSetlistSong) {
+        activeSetlistSong = updatedSetlistSong;
+        setlistSongTitleEl.textContent = updatedSetlistSong.title;
+        renderHighlightedLyricsInto(setlistSongLyricsEl, updatedSetlistSong.lyrics);
+      } else {
+        resetSetlistSelection();
+        setlistSongTitleEl.textContent = "Wähle ein Lied aus";
+        setlistSongLyricsEl.textContent =
+          "Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.";
+        setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
+      }
+    }
+
     renderSongButtons(songSearchEl ? songSearchEl.value : "");
     renderSetlistView();
     if (isPenAuthenticated) {
@@ -948,8 +1000,10 @@ async function loadSongs() {
     }
   } catch (error) {
     console.error(error);
-    songListEl.textContent =
-      "Fehler beim Laden. Prüfe Sheet-ID, Freigabe („Jeder mit dem Link: Betrachter“) und Konsole (F12).";
+    if (!silent) {
+      songListEl.textContent =
+        "Fehler beim Laden. Prüfe Sheet-ID, Freigabe („Jeder mit dem Link: Betrachter“) und Konsole (F12).";
+    }
   }
 }
 
@@ -1508,7 +1562,7 @@ if (setlistBackBtn) {
 }
 
 if (reloadBtn) {
-  reloadBtn.addEventListener("click", loadSongs);
+  reloadBtn.addEventListener("click", () => loadSongs(false));
 }
 
 copyAppsScriptBtn?.addEventListener("click", async () => {
@@ -1596,8 +1650,43 @@ cancelSheetEditBtn?.addEventListener("click", () => {
 
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
 
+function startAutoSync() {
+  if (autoSyncTimerId) {
+    window.clearInterval(autoSyncTimerId);
+  }
+  autoSyncTimerId = window.setInterval(() => {
+    const isEditingInPen =
+      pageViews["view-pen"]?.classList.contains("active") &&
+      isPenAuthenticated &&
+      (isCreatingNewSong || Boolean(editingSong));
+
+    if (!document.hidden && navigator.onLine && getSavedSheetId() && !isEditingInPen) {
+      loadSongs(true);
+    }
+  }, AUTO_SYNC_INTERVAL_MS);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && navigator.onLine && getSavedSheetId()) {
+    loadSongs(true);
+  }
+});
+
+window.addEventListener("focus", () => {
+  if (navigator.onLine && getSavedSheetId()) {
+    loadSongs(true);
+  }
+});
+
+window.addEventListener("online", () => {
+  if (getSavedSheetId()) {
+    loadSongs(true);
+  }
+});
+
 renderHighlightRulesList();
 syncPenViewState();
+startAutoSync();
 
 if (!getSavedSheetId()) {
   navigateTo("view-settings");
