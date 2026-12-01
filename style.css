@@ -738,6 +738,39 @@ body {
 }
 
 /* Fußzeile im Editor: Abbrechen & Speichern nebeneinander */
+
+.danger-pill-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem 1.25rem;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-inverse);
+  background-color: var(--text-danger);
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(217, 56, 72, 0.24);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.danger-pill-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.danger-pill-btn:hover {
+  opacity: 0.92;
+}
+
+.danger-pill-btn:active {
+  transform: scale(0.97);
+}
+
 .editor-footer-actions {
   display: flex;
   align-items: center;

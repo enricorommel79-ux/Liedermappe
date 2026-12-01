@@ -13,12 +13,19 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
 
     const songTitle = String(data.title || "").trim();
     const newLyrics = String(data.lyrics || "");
+    const action = String(data.action || "save").trim();
     const lastRow = sheet.getLastRow();
 
     if (lastRow >= 2 && songTitle) {
       const titles = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
       for (let i = 0; i < titles.length; i++) {
         if (String(titles[i][0] || "").trim() === songTitle) {
+          if (action === "delete") {
+            sheet.deleteRow(i + 2);
+            return ContentService.createTextOutput(
+              JSON.stringify({ ok: true })
+            ).setMimeType(ContentService.MimeType.JSON);
+          }
           sheet.getRange(i + 2, 2).setValue(newLyrics);
           return ContentService.createTextOutput(
             JSON.stringify({ ok: true })
@@ -92,11 +99,13 @@ const createSongDraftBtn = document.getElementById("create-song-draft-btn");
 const arrangementBarEl = document.getElementById("arrangement-bar");
 const arrangementChipsEl = document.getElementById("arrangement-chips");
 const resetArrangementBtn = document.getElementById("reset-arrangement-btn");
+const addSectionBtn = document.getElementById("add-section-btn");
 
 const sectionEditorPanelEl = document.getElementById("section-editor-panel");
 const sectionLabelInputEl = document.getElementById("section-label-input");
 const sectionBodyTextareaEl = document.getElementById("section-body-textarea");
 
+const deleteSongBtn = document.getElementById("delete-song-btn");
 const cancelSheetEditBtn = document.getElementById("cancel-sheet-edit-btn");
 const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
 
@@ -874,6 +883,25 @@ function renderArrangementChips() {
   renderSectionEditorPanel();
 }
 
+function handleAddNewSection() {
+  if (!editingSong) return;
+
+  const newIdx = currentSections.length;
+  const nextNumber = newIdx + 1;
+  currentSections.push({
+    id: newIdx,
+    label: `Teil ${nextNumber}`,
+    body: "",
+  });
+  currentOrderIndices.push(newIdx);
+  selectedSectionIdx = newIdx;
+
+  renderArrangementChips();
+  renderSectionEditorPanel();
+  sectionLabelInputEl?.focus();
+  setPenStatus(`Neuer Abschnitt „Teil ${nextNumber}“ hinzugefügt.`);
+}
+
 function loadSongIntoPen(title) {
   isCreatingNewSong = false;
   newSongCardEl?.classList.add("hidden");
@@ -947,6 +975,58 @@ function handlePenLogin(event) {
   syncPenViewState();
 }
 
+async function handleDeleteCurrentSong() {
+  if (!editingSong) {
+    setPenStatus("Bitte zuerst ein Lied auswählen.", true);
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Bist du sicher, dass du „${editingSong.title}“ löschen möchtest?`
+  );
+  if (!confirmed) return;
+
+  const targetTitle = editingSong.title;
+  const wasNew = Boolean(editingSong.isNew);
+
+  if (!wasNew && isPenAuthenticated && activeWebappUrl) {
+    try {
+      await fetch(activeWebappUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "delete",
+          title: targetTitle,
+        }),
+      });
+    } catch (err) {
+      console.warn("Lösch-Request an Web-App fehlgeschlagen:", err);
+    }
+  }
+
+  allSongs = allSongs.filter((s) => s.title !== targetTitle);
+  if (activeSong && activeSong.title === targetTitle) {
+    resetSongSelection();
+    songTitleEl.textContent = "Wähle ein Lied aus";
+    songLyricsEl.textContent = "Klicke links auf einen Song, um den Liedtext zu öffnen.";
+    lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
+  }
+
+  isCreatingNewSong = false;
+  editingSong = null;
+  currentSections = [];
+  currentOrderIndices = [];
+  selectedSectionIdx = 0;
+
+  newSongCardEl?.classList.add("hidden");
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+  populatePenSongSelect();
+  if (penSongSelectEl) penSongSelectEl.value = "";
+  renderArrangementChips();
+  setPenStatus(`„${targetTitle}“ wurde gelöscht.`);
+}
+
 async function handleSaveOrderToSheet() {
   if (!isPenAuthenticated || !activeWebappUrl) {
     isPenAuthenticated = false;
@@ -964,6 +1044,7 @@ async function handleSaveOrderToSheet() {
   const arrangedLyrics = buildArrangedLyricsText();
   if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = true;
   if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = true;
+  if (deleteSongBtn) deleteSongBtn.disabled = true;
   setPenStatus("Speichere Änderungen im Sheet...");
 
   try {
@@ -972,6 +1053,7 @@ async function handleSaveOrderToSheet() {
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
+        action: "save",
         title: editingSong.title,
         lyrics: arrangedLyrics,
       }),
@@ -1001,6 +1083,7 @@ async function handleSaveOrderToSheet() {
   } finally {
     if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = false;
     if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = false;
+    if (deleteSongBtn) deleteSongBtn.disabled = false;
   }
 }
 
@@ -1110,6 +1193,8 @@ sectionBodyTextareaEl?.addEventListener("input", (event) => {
   section.body = event.target.value;
 });
 
+addSectionBtn?.addEventListener("click", handleAddNewSection);
+
 resetArrangementBtn?.addEventListener("click", () => {
   if (!editingSong) return;
   if (editingSong.isNew) {
@@ -1122,6 +1207,8 @@ resetArrangementBtn?.addEventListener("click", () => {
   renderArrangementChips();
   setPenStatus("Auf aktuelle Sheet-Reihenfolge zurückgesetzt.");
 });
+
+deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
 
 cancelSheetEditBtn?.addEventListener("click", () => {
   if (isCreatingNewSong || editingSong?.isNew) {
