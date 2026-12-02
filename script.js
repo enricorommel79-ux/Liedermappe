@@ -1457,6 +1457,23 @@ function handlePenLogin(event) {
   syncPenViewState();
 }
 
+function resetPenEditorView(statusMessage = "") {
+  isCreatingNewSong = false;
+  editingSong = null;
+  currentSections = [];
+  currentOrderIndices = [];
+  selectedSectionIdx = 0;
+
+  updatePenPickerLabel("");
+  closeNewSongModal();
+  arrangementBarEl?.classList.add("hidden");
+  sectionEditorPanelEl?.classList.add("hidden");
+  if (arrangementChipsEl) {
+    arrangementChipsEl.innerHTML = "";
+  }
+  setPenStatus(statusMessage);
+}
+
 async function handleDeleteCurrentSong() {
   if (!editingSong) {
     setPenStatus("Bitte zuerst ein Lied auswählen.", true);
@@ -1501,7 +1518,17 @@ async function handleDeleteCurrentSong() {
     lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
   }
 
-  cancelSheetEditBtn?.addEventListener("click", () => {
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+  renderSetlistView();
+  populatePenSongSelect();
+  resetPenEditorView(`„${targetTitle}“ wurde gelöscht.`);
+}
+
+cancelSheetEditBtn?.addEventListener("click", () => {
+  resetPenEditorView("");
+});
+
+function resetPenEditorView(statusMessage = "") {
   isCreatingNewSong = false;
   editingSong = null;
   currentSections = [];
@@ -1512,8 +1539,10 @@ async function handleDeleteCurrentSong() {
   closeNewSongModal();
   arrangementBarEl?.classList.add("hidden");
   sectionEditorPanelEl?.classList.add("hidden");
-  setPenStatus("");
-});
+  if (arrangementChipsEl) {
+    arrangementChipsEl.innerHTML = "";
+  }
+  setPenStatus(statusMessage);
 }
 
 async function handleSaveOrderToSheet() {
@@ -1719,17 +1748,7 @@ resetArrangementBtn?.addEventListener("click", () => {
 deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
 
 cancelSheetEditBtn?.addEventListener("click", () => {
-  isCreatingNewSong = false;
-  editingSong = null;
-  currentSections = [];
-  currentOrderIndices = [];
-  selectedSectionIdx = 0;
-
-  updatePenPickerLabel("");
-  newSongCardEl?.classList.add("hidden");
-  arrangementBarEl?.classList.add("hidden");
-  sectionEditorPanelEl?.classList.add("hidden");
-  setPenStatus("");
+  resetPenEditorView("");
 });
 
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
