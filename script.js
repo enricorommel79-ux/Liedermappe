@@ -1,5 +1,5 @@
 const STORAGE_KEY_SHEET_ID = "liedermappe_sheet_id_v1";
-const STORAGE_KEY_HIGHLIGHTS = "liedermappe_highlights_v1";
+const STORAGE_KEY_SECTION_COLORS = "liedermappe_section_colors_v2";
 const STORAGE_KEY_WEBAPP_URL = "liedermappe_webapp_url_v1";
 const STORAGE_KEY_PEN_AUTH = "liedermappe_pen_auth_v1";
 const STORAGE_KEY_SETLIST = "liedermappe_setlist_v1";
@@ -135,16 +135,17 @@ const setlistBackBtn = document.getElementById("setlist-back-btn");
 const setlistSongTitleEl = document.getElementById("setlist-song-title");
 const setlistSongLyricsEl = document.getElementById("setlist-song-lyrics");
 
-// Einstellungen: Sheet-ID & Wort-Hervorhebung
+// Einstellungen: Sheet-ID & Abschnitts-Farben
 const sheetIdInputEl = document.getElementById("sheet-id-input");
 const saveSheetIdBtn = document.getElementById("save-sheet-id-btn");
 const modalErrorEl = document.getElementById("modal-error");
-
-const highlightWordsInputEl = document.getElementById("highlight-words-input");
-const colorSwatches = Array.from(document.querySelectorAll(".color-swatch[data-color]"));
-const addHighlightBtn = document.getElementById("add-highlight-btn");
-const highlightErrorEl = document.getElementById("highlight-error");
-const highlightRulesListEl = document.getElementById("highlight-rules-list");
+const sectionColorsListEl = document.getElementById("section-colors-list");
+const sectionColorModalEl = document.getElementById("section-color-modal");
+const sectionColorModalBackdropEl = document.getElementById("section-color-modal-backdrop");
+const sectionColorModalCloseBtn = document.getElementById("section-color-modal-close");
+const sectionColorModalTitleEl = document.getElementById("section-color-modal-title");
+const sectionColorModalGridEl = document.getElementById("section-color-modal-grid");
+const toggleAllSectionHlBtn = document.getElementById("toggle-all-section-hl-btn");
 
 // Bearbeiten-Ansicht: Anleitung, Code-Kopie, Anmeldung, Neues Lied & Abschnitte
 const penIntroCardEl = document.getElementById("pen-intro-card");
@@ -189,13 +190,37 @@ const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
 const SECTION_HEADING_REGEX =
   /^(?:vers|strophe|pre-?chorus|chorus|refrain|bridge|intro|outro|interlude|tag|coda|part)\b.*$/i;
 
+const COLOR_OPTIONS = [
+  { key: "c1", label: "Gelb" },
+  { key: "c2", label: "Mintgrün" },
+  { key: "c3", label: "Blau" },
+  { key: "c4", label: "Flieder" },
+  { key: "c5", label: "Rosa" },
+  { key: "c6", label: "Pfirsich" },
+  { key: "c7", label: "Rot" },
+  { key: "c8", label: "Türkis" },
+  { key: "c9", label: "Limette" },
+  { key: "c10", label: "Sand" },
+];
+
+const SECTION_TYPE_DEFS = [
+  { id: "verse", label: "Vers / Strophe", defaultColor: "c3", pattern: /^(?:vers|strophe)\b/i },
+  { id: "prechorus", label: "Pre-Chorus", defaultColor: "c7", pattern: /^pre-?chorus\b/i },
+  { id: "chorus", label: "Chorus / Refrain", defaultColor: "c7", pattern: /^(?:chorus|refrain)\b/i },
+  { id: "bridge", label: "Bridge", defaultColor: "c4", pattern: /^bridge\b/i },
+  { id: "intro", label: "Intro", defaultColor: "c2", pattern: /^intro\b/i },
+  { id: "outro", label: "Outro", defaultColor: "c8", pattern: /^outro\b/i },
+  { id: "interlude", label: "Interlude", defaultColor: "c9", pattern: /^interlude\b/i },
+  { id: "tag", label: "Tag / Coda", defaultColor: "c5", pattern: /^(?:tag|coda)\b/i },
+  { id: "part", label: "Part", defaultColor: "c1", pattern: /^part\b/i },
+];
+
 let allSongs = [];
 let activeSong = null;
 let activeSetlistSong = null;
 let isClosingSong = false;
 let isClosingSetlistSong = false;
-let selectedColor = "c1";
-let highlightRules = loadHighlightRules();
+let sectionColorState = loadSectionColorState();
 
 let activeWebappUrl = getSavedWebappUrl();
 let isPenAuthenticated = getSavedPenAuth() && Boolean(activeWebappUrl);
@@ -208,6 +233,7 @@ let currentOrderIndices = [];
 let selectedSectionIdx = 0;
 let copyFeedbackTimeoutId = null;
 let autoSyncTimerId = null;
+let activeColorPickerTypeId = null;
 
 /* ==========================================================================
    HILFSFUNKTIONEN & CACHE-SPEICHER
@@ -222,17 +248,13 @@ function updateAppCreditsYear() {
 
 updateAppCreditsYear();
 
-   function escapeHtml(text) {
+function escapeHtml(text) {
   return String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function extractSheetId(rawValue) {
@@ -371,11 +393,9 @@ async function syncSetlistChange(nextTitles, statusMessage = "") {
   const cleaned = normalizeSetlistTitles(nextTitles);
   const currentVersion = ++setlistSyncVersion;
 
-  // 1. Sofort lokalen Zustand aktualisieren
   setlistTitles = cleaned;
   saveSetlistLocal(cleaned);
 
-  // 2. Falls das aktuell in der Setliste geöffnete Lied entfernt wurde, Ansicht zurücksetzen
   if (activeSetlistSong && !isSongInSetlist(activeSetlistSong.title)) {
     resetSetlistSelection();
     setlistSongTitleEl.textContent = "Wähle ein Lied aus";
@@ -384,14 +404,12 @@ async function syncSetlistChange(nextTitles, statusMessage = "") {
     setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
   }
 
-  // 3. Beide Ansichten (Sternchen in Liederliste & Kreuz-Liste in Setliste) sofort synchron rendern
   renderSongButtons(songSearchEl ? songSearchEl.value : "");
   renderSetlistView();
   if (statusMessage) {
     setSetlistStatus(statusMessage, false);
   }
 
-  // 4. Mit Google Sheet (Zelle D1) synchronisieren
   if (!isPenAuthenticated || !activeWebappUrl) {
     return true;
   }
@@ -476,53 +494,105 @@ async function copyTextToClipboard(text) {
 }
 
 /* ==========================================================================
-   WORT-HERVORHEBUNG (10 FARBEN, NUR ALLEINSTEHENDE WÖRTER)
+   ABSCHNITTS-FARBEN (PRO ABSCHNITTSTYP: VERS BLAU, CHORUS ROT ETC.)
    ========================================================================== */
-function loadHighlightRules() {
+function buildDefaultSectionColorState() {
+  const colors = {};
+  SECTION_TYPE_DEFS.forEach((def) => {
+    colors[def.id] = def.defaultColor;
+  });
+  return { enabled: true, colors };
+}
+
+function loadSectionColorState() {
+  const defaults = buildDefaultSectionColorState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_HIGHLIGHTS);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = localStorage.getItem(STORAGE_KEY_SECTION_COLORS);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    const state = {
+      enabled: parsed.enabled !== false,
+      colors: { ...defaults.colors },
+    };
+    SECTION_TYPE_DEFS.forEach((def) => {
+      if (parsed.colors && typeof parsed.colors[def.id] === "string") {
+        state.colors[def.id] = parsed.colors[def.id];
+      } else if (parsed.types && parsed.types[def.id] && typeof parsed.types[def.id].color === "string") {
+        state.colors[def.id] = parsed.types[def.id].color;
+      }
+    });
+    return state;
   } catch (err) {
-    console.warn("Konnte Hervorhebungsregeln nicht laden:", err);
-    return [];
+    console.warn("Konnte Abschnitts-Farben nicht laden:", err);
+    return defaults;
   }
 }
 
-function saveHighlightRules() {
+function saveSectionColorState() {
   try {
-    localStorage.setItem(STORAGE_KEY_HIGHLIGHTS, JSON.stringify(highlightRules));
+    localStorage.setItem(STORAGE_KEY_SECTION_COLORS, JSON.stringify(sectionColorState));
   } catch (err) {
-    console.warn("Konnte Hervorhebungsregeln nicht speichern:", err);
+    console.warn("Konnte Abschnitts-Farben nicht speichern:", err);
   }
+}
+
+function getSectionTypeId(labelText) {
+  const trimmed = String(labelText || "").trim();
+  for (const def of SECTION_TYPE_DEFS) {
+    if (def.pattern.test(trimmed)) {
+      return def.id;
+    }
+  }
+  return null;
+}
+
+function getSectionHighlightColor(labelText) {
+  if (!sectionColorState.enabled) return null;
+  const typeId = getSectionTypeId(labelText);
+  if (!typeId) return null;
+  return sectionColorState.colors[typeId] || null;
+}
+
+function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstLine = false) {
+  const trimmed = String(line || "").trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 40 &&
+    !trimmed.endsWith(",") &&
+    !trimmed.endsWith(".") &&
+    SECTION_HEADING_REGEX.test(trimmed) &&
+    (isFirstLine || prevLine.trim() === "" || nextLine.trim().length > 0)
+  );
 }
 
 function renderHighlightedLyricsInto(targetEl, lyricsText) {
-  const safeText = escapeHtml(lyricsText);
-  const wordToColor = new Map();
-
-  highlightRules.forEach((rule) => {
-    rule.words.forEach((w) => {
-      const clean = w.trim();
-      if (clean) {
-        wordToColor.set(clean.toLowerCase(), rule.color);
-      }
-    });
-  });
-
-  if (wordToColor.size === 0) {
-    targetEl.textContent = lyricsText;
+  const rawText = String(lyricsText || "");
+  if (!sectionColorState.enabled) {
+    targetEl.textContent = rawText;
     return;
   }
 
-  const sortedWords = Array.from(wordToColor.keys()).sort((a, b) => b.length - a.length);
-  const pattern = sortedWords.map((w) => escapeRegExp(escapeHtml(w))).join("|");
-  const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(${pattern})(?![\\p{L}\\p{N}_])`, "giu");
+  const lines = rawText.replace(/\r\n/g, "\n").split("\n");
+  const htmlLines = lines.map((line, i) => {
+    const prevLine = i > 0 ? lines[i - 1] : "";
+    const nextLine = i < lines.length - 1 ? lines[i + 1] : "";
+    const isHeading = isRecognizedSectionHeading(line, prevLine, nextLine, i === 0);
 
-  targetEl.innerHTML = safeText.replace(regex, (match) => {
-    const color = wordToColor.get(match.toLowerCase()) || "c1";
-    return `<mark class="word-hl" data-color="${color}">${match}</mark>`;
+    if (!isHeading) {
+      return escapeHtml(line);
+    }
+
+    const trimmed = line.trim();
+    const color = getSectionHighlightColor(trimmed);
+    if (!color) {
+      return escapeHtml(line);
+    }
+
+    const leadingSpace = (line.match(/^\s*/) || [""])[0];
+    return `${leadingSpace}<mark class="word-hl" data-color="${color}">${escapeHtml(trimmed)}</mark>`;
   });
+
+  targetEl.innerHTML = htmlLines.join("\n");
 }
 
 function renderHighlightedLyrics(lyricsText) {
@@ -532,85 +602,102 @@ function renderHighlightedLyrics(lyricsText) {
   }
 }
 
-function renderHighlightRulesList() {
-  if (!highlightRulesListEl) return;
-  highlightRulesListEl.innerHTML = "";
+function refreshLiveHighlights() {
+  if (activeSong) {
+    renderHighlightedLyricsInto(songLyricsEl, activeSong.lyrics);
+  }
+  if (activeSetlistSong) {
+    renderHighlightedLyricsInto(setlistSongLyricsEl, activeSetlistSong.lyrics);
+  }
+  if (editingSong && currentSections.length > 0) {
+    renderArrangementChips();
+  }
+}
 
-  if (highlightRules.length === 0) {
-    return;
+function openSectionColorModal(typeDef) {
+  if (!sectionColorModalEl || !sectionColorModalGridEl || !typeDef) return;
+  activeColorPickerTypeId = typeDef.id;
+  const currentColor = sectionColorState.colors[typeDef.id] || typeDef.defaultColor;
+
+  if (sectionColorModalTitleEl) {
+    sectionColorModalTitleEl.textContent = `Farbe für ${typeDef.label}`;
   }
 
-  highlightRules.forEach((rule) => {
-    const item = document.createElement("div");
-    item.className = "highlight-rule-item";
+  sectionColorModalGridEl.innerHTML = "";
 
-    const info = document.createElement("div");
-    info.className = "highlight-rule-info";
+  COLOR_OPTIONS.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "color-modal-option";
+    btn.dataset.color = opt.key;
+    if (sectionColorState.enabled && currentColor === opt.key) {
+      btn.classList.add("is-selected");
+    }
 
     const dot = document.createElement("span");
-    dot.className = "highlight-dot";
-    dot.dataset.color = rule.color;
+    dot.className = "color-modal-dot";
+    dot.dataset.color = opt.key;
 
     const label = document.createElement("span");
-    label.textContent = rule.words.join(", ");
+    label.textContent = opt.label;
 
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "delete-rule-btn";
-    delBtn.textContent = "Löschen";
-    delBtn.addEventListener("click", () => {
-      highlightRules = highlightRules.filter((r) => r.id !== rule.id);
-      saveHighlightRules();
-      renderHighlightRulesList();
-      if (activeSong) {
-        renderHighlightedLyrics(activeSong.lyrics);
-      }
+    btn.appendChild(dot);
+    btn.appendChild(label);
+
+    btn.addEventListener("click", () => {
+      sectionColorState.enabled = true;
+      sectionColorState.colors[typeDef.id] = opt.key;
+      saveSectionColorState();
+      renderSectionColorsSettings();
+      refreshLiveHighlights();
+      closeSectionColorModal();
     });
 
-    info.appendChild(dot);
-    info.appendChild(label);
-    item.appendChild(info);
-    item.appendChild(delBtn);
-    highlightRulesListEl.appendChild(item);
+    sectionColorModalGridEl.appendChild(btn);
   });
+
+  sectionColorModalEl.classList.remove("hidden");
 }
 
-function selectColor(colorKey) {
-  selectedColor = colorKey;
-  colorSwatches.forEach((btn) => {
-    btn.classList.toggle("is-selected", btn.dataset.color === colorKey);
-  });
+function closeSectionColorModal() {
+  sectionColorModalEl?.classList.add("hidden");
+  activeColorPickerTypeId = null;
 }
 
-function handleAddHighlightRule() {
-  const rawInput = (highlightWordsInputEl?.value || "").trim();
-  const words = rawInput
-    .split(",")
-    .map((w) => w.trim())
-    .filter((w) => w.length > 0);
+function renderSectionColorsSettings() {
+  if (!sectionColorsListEl) return;
+  sectionColorsListEl.innerHTML = "";
 
-  if (words.length === 0) {
-    highlightErrorEl?.classList.remove("hidden");
-    highlightWordsInputEl?.focus();
-    return;
-  }
+  SECTION_TYPE_DEFS.forEach((def) => {
+    const currentColor = sectionColorState.colors[def.id] || def.defaultColor;
+    const isActive = sectionColorState.enabled;
 
-  highlightErrorEl?.classList.add("hidden");
-  highlightRules.push({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    words,
-    color: selectedColor,
+    const row = document.createElement("div");
+    row.className = "section-color-row";
+    row.classList.toggle("is-row-disabled", !isActive);
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "section-color-name";
+    nameEl.textContent = def.label;
+
+    const colorBtn = document.createElement("button");
+    colorBtn.type = "button";
+    colorBtn.className = "section-color-pick-btn";
+    colorBtn.dataset.color = currentColor;
+    colorBtn.classList.toggle("is-inactive-color", !isActive);
+    colorBtn.textContent = "Farbe wählen";
+    colorBtn.addEventListener("click", () => openSectionColorModal(def));
+
+    row.appendChild(nameEl);
+    row.appendChild(colorBtn);
+    sectionColorsListEl.appendChild(row);
   });
 
-  saveHighlightRules();
-  renderHighlightRulesList();
-
-  if (highlightWordsInputEl) {
-    highlightWordsInputEl.value = "";
-  }
-
-  if (activeSong) {
-    renderHighlightedLyrics(activeSong.lyrics);
+  if (toggleAllSectionHlBtn) {
+    toggleAllSectionHlBtn.textContent = sectionColorState.enabled
+      ? "Deaktivieren"
+      : "Aktivieren";
+    toggleAllSectionHlBtn.classList.toggle("is-disabled-state", !sectionColorState.enabled);
   }
 }
 
@@ -661,11 +748,10 @@ function navigateTo(viewId) {
 
   if (viewId === "view-settings") {
     modalErrorEl?.classList.add("hidden");
-    highlightErrorEl?.classList.add("hidden");
     if (sheetIdInputEl) {
       sheetIdInputEl.value = getSavedSheetId();
     }
-    renderHighlightRulesList();
+    renderSectionColorsSettings();
   }
 
   syncPenViewState();
@@ -1111,6 +1197,8 @@ function closeNewSongModal() {
 
 newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
 newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
+sectionColorModalBackdropEl?.addEventListener("click", closeSectionColorModal);
+sectionColorModalCloseBtn?.addEventListener("click", closeSectionColorModal);
 
 function openNewSongMode() {
   isCreatingNewSong = true;
@@ -1231,13 +1319,7 @@ function parseSongSections(lyricsText) {
     const nextLine = (lines[i + 1] || "").trim();
     const prevLine = (lines[i - 1] || "").trim();
 
-    const looksLikeHeading =
-      trimmed.length > 0 &&
-      trimmed.length <= 40 &&
-      !trimmed.endsWith(",") &&
-      !trimmed.endsWith(".") &&
-      SECTION_HEADING_REGEX.test(trimmed) &&
-      (i === 0 || prevLine === "" || nextLine.length > 0);
+    const looksLikeHeading = isRecognizedSectionHeading(line, prevLine, nextLine, i === 0);
 
     if (looksLikeHeading) {
       if (current) {
@@ -1333,6 +1415,12 @@ function renderArrangementChips() {
     const chip = document.createElement("div");
     chip.className = "arrangement-chip";
     chip.classList.toggle("is-selected", sectionIdx === selectedSectionIdx);
+
+    const hlColor = getSectionHighlightColor(section.label);
+    if (hlColor) {
+      chip.classList.add("has-section-hl");
+      chip.dataset.color = hlColor;
+    }
 
     const selectBtn = document.createElement("button");
     selectBtn.type = "button";
@@ -1562,27 +1650,6 @@ async function handleDeleteCurrentSong() {
   resetPenEditorView(`„${targetTitle}“ wurde gelöscht.`);
 }
 
-cancelSheetEditBtn?.addEventListener("click", () => {
-  resetPenEditorView("");
-});
-
-function resetPenEditorView(statusMessage = "") {
-  isCreatingNewSong = false;
-  editingSong = null;
-  currentSections = [];
-  currentOrderIndices = [];
-  selectedSectionIdx = 0;
-
-  updatePenPickerLabel("");
-  closeNewSongModal();
-  arrangementBarEl?.classList.add("hidden");
-  sectionEditorPanelEl?.classList.add("hidden");
-  if (arrangementChipsEl) {
-    arrangementChipsEl.innerHTML = "";
-  }
-  setPenStatus(statusMessage);
-}
-
 async function handleSaveOrderToSheet() {
   if (!isPenAuthenticated || !activeWebappUrl) {
     isPenAuthenticated = false;
@@ -1633,10 +1700,8 @@ async function handleSaveOrderToSheet() {
     }
 
     isCreatingNewSong = false;
-isCreatingNewSong = false;
     closeNewSongModal();
     loadSongIntoPen(editingSong.title);
-    setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");    loadSongIntoPen(editingSong.title);
     setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");
   } catch (err) {
     setPenStatus(err.message || "Fehler beim Speichern im Sheet.", true);
@@ -1650,24 +1715,12 @@ isCreatingNewSong = false;
 /* ==========================================================================
    EVENT-LISTENER & START
    ========================================================================== */
-colorSwatches.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    selectColor(btn.dataset.color);
-  });
+toggleAllSectionHlBtn?.addEventListener("click", () => {
+  sectionColorState.enabled = !sectionColorState.enabled;
+  saveSectionColorState();
+  renderSectionColorsSettings();
+  refreshLiveHighlights();
 });
-
-if (addHighlightBtn) {
-  addHighlightBtn.addEventListener("click", handleAddHighlightRule);
-}
-
-if (highlightWordsInputEl) {
-  highlightWordsInputEl.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleAddHighlightRule();
-    }
-  });
-}
 
 navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1733,20 +1786,7 @@ createSongDraftBtn?.addEventListener("click", createNewSongDraft);
 penLogoutBtn?.addEventListener("click", () => {
   isPenAuthenticated = false;
   savePenAuthState(false);
-  if (typeof resetPenEditorView === "function") {
-    resetPenEditorView("");
-  } else {
-    isCreatingNewSong = false;
-    editingSong = null;
-    currentSections = [];
-    currentOrderIndices = [];
-    selectedSectionIdx = 0;
-    updatePenPickerLabel("");
-    closeNewSongModal();
-    arrangementBarEl?.classList.add("hidden");
-    sectionEditorPanelEl?.classList.add("hidden");
-    setPenStatus("");
-  }
+  resetPenEditorView("");
   syncPenViewState();
 });
 
@@ -1759,8 +1799,12 @@ penSongModalSearchEl?.addEventListener("input", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
-    closePenSongModal();
+  if (event.key === "Escape") {
+    if (sectionColorModalEl && !sectionColorModalEl.classList.contains("hidden")) {
+      closeSectionColorModal();
+    } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+      closePenSongModal();
+    }
   }
 });
 
@@ -1769,6 +1813,16 @@ sectionLabelInputEl?.addEventListener("input", (event) => {
   if (!section) return;
   section.label = event.target.value;
   updateSelectedChipLabelText();
+  const selectedChip = arrangementChipsEl?.querySelector(".arrangement-chip.is-selected");
+  if (selectedChip) {
+    const hlColor = getSectionHighlightColor(section.label);
+    selectedChip.classList.toggle("has-section-hl", Boolean(hlColor));
+    if (hlColor) {
+      selectedChip.dataset.color = hlColor;
+    } else {
+      delete selectedChip.dataset.color;
+    }
+  }
 });
 
 sectionBodyTextareaEl?.addEventListener("input", (event) => {
@@ -1834,7 +1888,7 @@ window.addEventListener("online", () => {
   }
 });
 
-renderHighlightRulesList();
+renderSectionColorsSettings();
 syncPenViewState();
 startAutoSync();
 

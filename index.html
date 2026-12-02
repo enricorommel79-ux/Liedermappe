@@ -74,7 +74,15 @@
                 </span>
                 <span id="pen-song-picker-label">Lied wählen</span>
               </button>
-              <button id="new-song-btn" class="pen-full-btn" type="button">+  Neues Lied</button>
+              <button id="new-song-btn" class="pen-full-btn" type="button">
+                <span class="pen-btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                  </svg>
+                </span>
+                <span>Neues Lied</span>
+              </button>
             </div>
             <p id="pen-status" class="pen-status hidden"></p>
           </div>
@@ -206,7 +214,7 @@
       </div>
     </section>
 
-    <!-- Ansicht 3: Zahnrad (Sheet-ID & Wort-Hervorhebung) -->
+    <!-- Ansicht 3: Zahnrad (Sheet-ID & Abschnitts-Hervorhebung) -->
     <section id="view-settings" class="page-view hidden" aria-label="Einstellungen">
       <div class="settings-stack">
         <div class="page-card settings-card">
@@ -225,34 +233,16 @@
         </div>
 
         <div class="page-card settings-card">
-          <h2>Wörter farblich hervorheben</h2>
-          <input
-            id="highlight-words-input"
-            type="text"
-            placeholder="Wörter eingeben (z. B. Vers, Chorus)"
-            autocomplete="off"
-          />
+          <h2>Abschnitte farblich hervorheben</h2>
+          <p class="field-hint settings-center-hint">
+            Tippe auf eine Farbe, um sie für den jeweiligen Abschnittstyp festzulegen.
+          </p>
 
-          <div id="color-picker" class="color-picker" role="radiogroup" aria-label="Farbe auswählen">
-            <button type="button" class="color-swatch is-selected" data-color="c1" aria-label="Gelb"></button>
-            <button type="button" class="color-swatch" data-color="c2" aria-label="Mintgrün"></button>
-            <button type="button" class="color-swatch" data-color="c3" aria-label="Himmelblau"></button>
-            <button type="button" class="color-swatch" data-color="c4" aria-label="Flieder"></button>
-            <button type="button" class="color-swatch" data-color="c5" aria-label="Rosa"></button>
-            <button type="button" class="color-swatch" data-color="c6" aria-label="Pfirsich"></button>
-            <button type="button" class="color-swatch" data-color="c7" aria-label="Koralle"></button>
-            <button type="button" class="color-swatch" data-color="c8" aria-label="Türkis"></button>
-            <button type="button" class="color-swatch" data-color="c9" aria-label="Limette"></button>
-            <button type="button" class="color-swatch" data-color="c10" aria-label="Sand"></button>
-          </div>
-
-          <p id="highlight-error" class="error-text hidden">Bitte mindestens ein Wort eingeben.</p>
+          <div id="section-colors-list" class="section-colors-list"></div>
 
           <div class="settings-actions">
-            <button id="add-highlight-btn" type="button">Hervorhebung speichern</button>
+            <button id="toggle-all-section-hl-btn" class="secondary-pill-btn" type="button">Alle deaktivieren</button>
           </div>
-
-          <div id="highlight-rules-list" class="highlight-rules-list"></div>
         </div>
         <p id="app-credits" class="app-credits">© 2026 Enrico Rommel · Erstellt für die Jugend Lintorf</p>
       </div>
@@ -341,6 +331,23 @@
       <div class="settings-actions">
         <button id="create-song-draft-btn" type="button">Abschnitte starten</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Popup zur Farbauswahl für Abschnittstypen -->
+  <div id="section-color-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="section-color-modal-title">
+    <div id="section-color-modal-backdrop" class="song-picker-backdrop"></div>
+    <div class="song-picker-dialog color-modal-dialog">
+      <div class="song-picker-header">
+        <h2 id="section-color-modal-title">Farbe wählen</h2>
+        <button id="section-color-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="section-color-modal-grid" class="color-modal-grid" role="radiogroup" aria-label="Farben"></div>
     </div>
   </div>
 

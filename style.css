@@ -19,7 +19,7 @@
   --nav-active-bg: #ffffff;
   --nav-active-icon: #181a1f;
 
-  /* 10 Hervorhebungsfarben für Liedtext-Markierungen */
+  /* 10 Hervorhebungsfarben für Abschnitts-Markierungen */
   --hl-c1: #fff08a;
   --hl-c2: #b8f5d4;
   --hl-c3: #bfe6ff;
@@ -262,7 +262,6 @@ body {
 
 /* Einheitliche Text-Eingabefelder */
 #sheet-id-input,
-#highlight-words-input,
 #pen-webapp-url-input,
 #new-song-title-input,
 #section-label-input,
@@ -278,13 +277,11 @@ body {
   outline: none;
 }
 
-#sheet-id-input,
-#highlight-words-input {
+#sheet-id-input {
   text-align: center;
 }
 
 #sheet-id-input:focus,
-#highlight-words-input:focus,
 #pen-webapp-url-input:focus,
 #new-song-title-input:focus,
 #section-label-input:focus,
@@ -301,7 +298,6 @@ body {
 }
 
 #save-sheet-id-btn,
-#add-highlight-btn,
 #pen-login-btn,
 #create-song-draft-btn {
   margin: 0;
@@ -661,9 +657,7 @@ body {
   display: none;
 }
 
-/* 7.3 Liedauswahl- & Neues-Lied-Buttons (einheitlich, mittig, ohne Hover) */
-
-/* 7.3 Liedauswahl- & Neues-Lied-Buttons (einheitlich, mittig, ohne Hover) */
+/* 7.3 Liedauswahl- & Neues-Lied-Buttons */
 .pen-picker-actions {
   display: flex;
   flex-direction: column;
@@ -946,6 +940,17 @@ body {
   box-shadow: 0 0 0 2px rgba(24, 26, 31, 0.12);
 }
 
+.arrangement-chip.has-section-hl[data-color="c1"] { background-color: var(--hl-c1); }
+.arrangement-chip.has-section-hl[data-color="c2"] { background-color: var(--hl-c2); }
+.arrangement-chip.has-section-hl[data-color="c3"] { background-color: var(--hl-c3); }
+.arrangement-chip.has-section-hl[data-color="c4"] { background-color: var(--hl-c4); }
+.arrangement-chip.has-section-hl[data-color="c5"] { background-color: var(--hl-c5); }
+.arrangement-chip.has-section-hl[data-color="c6"] { background-color: var(--hl-c6); }
+.arrangement-chip.has-section-hl[data-color="c7"] { background-color: var(--hl-c7); }
+.arrangement-chip.has-section-hl[data-color="c8"] { background-color: var(--hl-c8); }
+.arrangement-chip.has-section-hl[data-color="c9"] { background-color: var(--hl-c9); }
+.arrangement-chip.has-section-hl[data-color="c10"] { background-color: var(--hl-c10); }
+
 .chip-select-btn {
   flex: 1;
   min-width: 0;
@@ -1091,98 +1096,161 @@ body {
 }
 
 /* ==========================================================================
-   8. ANSICHT: EINSTELLUNGEN (10-FARBEN-AUSWAHL & WORT-MARKIERUNGEN)
+   8. ANSICHT: EINSTELLUNGEN (INDIVIDUELLE ABSCHNITTS-FARBEN)
    ========================================================================== */
-.color-picker {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.65rem;
-  justify-items: center;
-  margin-top: var(--space-card-gap);
+.settings-center-hint {
+  text-align: center;
+  margin-bottom: 0.5rem;
 }
 
-.color-swatch {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--border-subtle);
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.color-swatch[data-color="c1"] { background-color: var(--hl-c1); }
-.color-swatch[data-color="c2"] { background-color: var(--hl-c2); }
-.color-swatch[data-color="c3"] { background-color: var(--hl-c3); }
-.color-swatch[data-color="c4"] { background-color: var(--hl-c4); }
-.color-swatch[data-color="c5"] { background-color: var(--hl-c5); }
-.color-swatch[data-color="c6"] { background-color: var(--hl-c6); }
-.color-swatch[data-color="c7"] { background-color: var(--hl-c7); }
-.color-swatch[data-color="c8"] { background-color: var(--hl-c8); }
-.color-swatch[data-color="c9"] { background-color: var(--hl-c9); }
-.color-swatch[data-color="c10"] { background-color: var(--hl-c10); }
-
-.color-swatch.is-selected {
-  border-color: var(--accent-dark);
-  box-shadow: 0 0 0 3px rgba(24, 26, 31, 0.16);
-  transform: scale(1.08);
-}
-
-.highlight-rules-list {
+.section-colors-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  margin-top: 1.15rem;
+  gap: 0.7rem;
+  margin-top: 0.85rem;
 }
 
-.highlight-rule-item {
+.section-color-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.65rem 0.85rem;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
   background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card-md);
+  transition: opacity 0.15s ease;
 }
 
-.highlight-rule-info {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
+.section-color-row.is-row-disabled .section-color-name {
+  opacity: 0.6;
+}
+
+.section-color-name {
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 0;
 }
 
-.highlight-dot {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(20, 22, 26, 0.18);
+.section-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   flex-shrink: 0;
 }
 
-.highlight-dot[data-color="c1"] { background-color: var(--hl-c1); }
-.highlight-dot[data-color="c2"] { background-color: var(--hl-c2); }
-.highlight-dot[data-color="c3"] { background-color: var(--hl-c3); }
-.highlight-dot[data-color="c4"] { background-color: var(--hl-c4); }
-.highlight-dot[data-color="c5"] { background-color: var(--hl-c5); }
-.highlight-dot[data-color="c6"] { background-color: var(--hl-c6); }
-.highlight-dot[data-color="c7"] { background-color: var(--hl-c7); }
-.highlight-dot[data-color="c8"] { background-color: var(--hl-c8); }
-.highlight-dot[data-color="c9"] { background-color: var(--hl-c9); }
-.highlight-dot[data-color="c10"] { background-color: var(--hl-c10); }
-
-.delete-rule-btn {
+.section-type-toggle-btn {
   padding: 0.35rem 0.75rem;
   font-family: var(--font-main);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-dark);
+  background-color: var(--accent-dark);
+  color: var(--text-inverse);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.section-type-toggle-btn.is-off {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.section-color-pick-btn {
+  padding: 0.35rem 0.8rem;
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  border: 1px solid rgba(20, 22, 26, 0.18);
   border-radius: var(--radius-pill);
   cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.15s ease;
+}
+
+.section-color-pick-btn:active {
+  transform: scale(0.96);
+}
+
+.section-color-pick-btn.is-inactive-color {
+  opacity: 0.55;
+}
+
+.section-color-pick-btn[data-color="c1"] { background-color: var(--hl-c1); }
+.section-color-pick-btn[data-color="c2"] { background-color: var(--hl-c2); }
+.section-color-pick-btn[data-color="c3"] { background-color: var(--hl-c3); }
+.section-color-pick-btn[data-color="c4"] { background-color: var(--hl-c4); }
+.section-color-pick-btn[data-color="c5"] { background-color: var(--hl-c5); }
+.section-color-pick-btn[data-color="c6"] { background-color: var(--hl-c6); }
+.section-color-pick-btn[data-color="c7"] { background-color: var(--hl-c7); }
+.section-color-pick-btn[data-color="c8"] { background-color: var(--hl-c8); }
+.section-color-pick-btn[data-color="c9"] { background-color: var(--hl-c9); }
+.section-color-pick-btn[data-color="c10"] { background-color: var(--hl-c10); }
+
+/* Popup für die Farbauswahl */
+.color-modal-dialog {
+  max-width: 380px;
+}
+
+.color-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+.color-modal-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 0.8rem;
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+  text-align: left;
+}
+
+.color-modal-option.is-selected {
+  background-color: var(--bg-surface);
+  border-color: var(--accent-dark);
+  box-shadow: 0 0 0 2px rgba(24, 26, 31, 0.14);
+}
+
+.color-modal-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(20, 22, 26, 0.2);
+  flex-shrink: 0;
+}
+
+.color-modal-dot[data-color="c1"] { background-color: var(--hl-c1); }
+.color-modal-dot[data-color="c2"] { background-color: var(--hl-c2); }
+.color-modal-dot[data-color="c3"] { background-color: var(--hl-c3); }
+.color-modal-dot[data-color="c4"] { background-color: var(--hl-c4); }
+.color-modal-dot[data-color="c5"] { background-color: var(--hl-c5); }
+.color-modal-dot[data-color="c6"] { background-color: var(--hl-c6); }
+.color-modal-dot[data-color="c7"] { background-color: var(--hl-c7); }
+.color-modal-dot[data-color="c8"] { background-color: var(--hl-c8); }
+.color-modal-dot[data-color="c9"] { background-color: var(--hl-c9); }
+.color-modal-dot[data-color="c10"] { background-color: var(--hl-c10); }
+
+#toggle-all-section-hl-btn {
+  flex: 0 1 auto;
+  min-width: 185px;
+}
+
+#toggle-all-section-hl-btn.is-disabled-state {
+  background-color: var(--accent-dark);
+  color: var(--text-inverse);
+  border-color: var(--accent-dark);
 }
 
 /* Farbige Markierungen im gerenderten Liedtext */
