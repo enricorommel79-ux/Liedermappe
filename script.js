@@ -1078,7 +1078,13 @@ function syncPenViewState() {
 function closeNewSongModal() {
   newSongModalEl?.classList.add("hidden");
   newSongModalErrorEl?.classList.add("hidden");
+  if (!editingSong) {
+    isCreatingNewSong = false;
+  }
 }
+
+newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
+newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
 
 function openNewSongMode() {
   isCreatingNewSong = true;
@@ -1397,7 +1403,7 @@ function handleAddNewSection() {
 function loadSongIntoPen(title) {
   updatePenPickerLabel(title);
   isCreatingNewSong = false;
-  newSongCardEl?.classList.add("hidden");
+  closeNewSongModal();
 
   const song = allSongs.find((s) => s.title === title) || null;
   editingSong = song;
@@ -1594,8 +1600,10 @@ async function handleSaveOrderToSheet() {
     }
 
     isCreatingNewSong = false;
-    newSongCardEl?.classList.add("hidden");
+isCreatingNewSong = false;
+    closeNewSongModal();
     loadSongIntoPen(editingSong.title);
+    setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");    loadSongIntoPen(editingSong.title);
     setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");
   } catch (err) {
     setPenStatus(err.message || "Fehler beim Speichern im Sheet.", true);
@@ -1692,14 +1700,20 @@ createSongDraftBtn?.addEventListener("click", createNewSongDraft);
 penLogoutBtn?.addEventListener("click", () => {
   isPenAuthenticated = false;
   savePenAuthState(false);
-  isCreatingNewSong = false;
-  editingSong = null;
-  currentSections = [];
-  currentOrderIndices = [];
-  selectedSectionIdx = 0;
-  newSongCardEl?.classList.add("hidden");
-  renderArrangementChips();
-  setPenStatus("");
+  if (typeof resetPenEditorView === "function") {
+    resetPenEditorView("");
+  } else {
+    isCreatingNewSong = false;
+    editingSong = null;
+    currentSections = [];
+    currentOrderIndices = [];
+    selectedSectionIdx = 0;
+    updatePenPickerLabel("");
+    closeNewSongModal();
+    arrangementBarEl?.classList.add("hidden");
+    sectionEditorPanelEl?.classList.add("hidden");
+    setPenStatus("");
+  }
   syncPenViewState();
 });
 

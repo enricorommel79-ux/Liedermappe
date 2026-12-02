@@ -121,6 +121,7 @@ body {
   gap: 0.5rem;
 }
 
+/* Abmelden-Button in der Kopfzeile */
 .dark-pill-btn {
   padding: 0.5rem 1.15rem;
   font-size: 0.88rem;
@@ -147,7 +148,7 @@ body {
 }
 
 /* ==========================================================================
-   4. VOLLBILD-ANSICHTEN & ANIMATIONEN
+   4. VOLLBILD-ANSICHTEN & SEITEN-ANIMATIONEN
    ========================================================================== */
 .app-main {
   flex: 1;
@@ -210,58 +211,6 @@ body {
 /* ==========================================================================
    5. GEMEINSAME KARTEN-, FORMULAR- & BUTTON-BAUSTEINE
    ========================================================================== */
-.pen-steps {
-  margin: 0;
-  padding-left: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--text-primary);
-}
-
-.inline-code-btn {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: baseline;
-  padding: 0.12rem 0.55rem;
-  margin: 0 0.1rem;
-  font-family: var(--font-main);
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text-inverse);
-  background-color: var(--accent-dark);
-  border: 1px solid var(--accent-dark);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease;
-}
-
-.inline-code-btn:hover {
-  background-color: var(--accent-dark-hover);
-}
-
-.inline-code-btn:active {
-  transform: scale(0.96);
-}
-
-.inline-copy-feedback {
-  margin-left: 0.35rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.inline-copy-feedback.is-error {
-  color: var(--text-danger);
-}
-
-.inline-copy-feedback.hidden {
-  display: none;
-}
-
 .settings-stack,
 .pen-stack {
   display: flex;
@@ -311,13 +260,12 @@ body {
   color: var(--text-secondary);
 }
 
-/* Einheitliche Text-Eingabefelder & Auswahlmenüs */
+/* Einheitliche Text-Eingabefelder */
 #sheet-id-input,
 #highlight-words-input,
 #pen-webapp-url-input,
 #new-song-title-input,
 #section-label-input,
-.pen-select,
 .section-textarea {
   width: 100%;
   padding: 0.85rem 1rem;
@@ -340,13 +288,12 @@ body {
 #pen-webapp-url-input:focus,
 #new-song-title-input:focus,
 #section-label-input:focus,
-.pen-select:focus,
 .section-textarea:focus {
   background-color: var(--bg-surface);
   border-color: var(--accent-dark);
 }
 
-/* Zentrierte dunkle Aktions-Buttons in Karten */
+/* Zentrierte dunkle Aktions-Buttons in Karten & Popups */
 .settings-actions {
   display: flex;
   justify-content: center;
@@ -359,6 +306,7 @@ body {
 #create-song-draft-btn {
   margin: 0;
   padding: 0.8rem 1.65rem;
+  font-family: var(--font-main);
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-inverse);
@@ -367,18 +315,6 @@ body {
   border-radius: var(--radius-pill);
   cursor: pointer;
   box-shadow: var(--shadow-pill);
-}
-
-/* Kleine sekundäre Pill-Buttons */
-.arrangement-reset-btn {
-  padding: 0.35rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background-color: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
 }
 
 /* Fehlermeldungen */
@@ -417,6 +353,7 @@ body {
 #song-search {
   width: 100%;
   padding: 0.85rem 1.2rem;
+  font-family: var(--font-main);
   font-size: 0.95rem;
   background-color: var(--bg-surface);
   color: var(--text-primary);
@@ -439,6 +376,7 @@ body {
   color: var(--text-secondary);
 }
 
+/* Liederliste & Song-Buttons */
 .song-list {
   display: flex;
   flex-direction: column;
@@ -458,6 +396,7 @@ body {
   border-radius: var(--radius-card-md);
   box-shadow: var(--shadow-card);
   color: var(--text-primary);
+  font-family: var(--font-main);
   font-size: 0.98rem;
   font-weight: 600;
   cursor: pointer;
@@ -478,7 +417,7 @@ body {
   box-shadow: var(--shadow-pill);
 }
 
-/* Stern-Icon innerhalb der Liederbuttons */
+/* Stern-Icon innerhalb der Liederbuttons (Setlisten-Auswahl) */
 .song-star-icon {
   display: inline-flex;
   align-items: center;
@@ -564,7 +503,7 @@ body {
   display: none;
 }
 
-/* Liedtext-Anzeige (volle Breite mit normalem Seitenabstand) */
+/* Liedtext-Anzeige (Titelkarte & Textkarte) */
 .editor {
   flex: 1;
   padding: 1.75rem 2.25rem;
@@ -611,36 +550,63 @@ body {
 }
 
 /* ==========================================================================
-   7. ANSICHT: BEARBEITEN (LOGIN, NEUES LIED & ABSCHNITTE)
+   7. ANSICHT: BEARBEITEN (ANLEITUNG, LOGIN, AUSWAHL, POPUPS & ABSCHNITTE)
    ========================================================================== */
-.pen-description {
+
+/* 7.1 Einrichtungsanleitung & Code-Kopie */
+.pen-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.92rem;
   line-height: 1.55;
-  text-align: center;
+  color: var(--text-primary);
 }
 
-.pen-full-btn {
-  width: 100%;
-  padding: 0.85rem 1rem;
+.inline-code-btn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  padding: 0.12rem 0.55rem;
+  margin: 0 0.1rem;
   font-family: var(--font-main);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--text-inverse);
   background-color: var(--accent-dark);
-  border: none;
-  border-radius: var(--radius-input);
+  border: 1px solid var(--accent-dark);
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  box-shadow: var(--shadow-pill);
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.pen-full-btn:hover {
+.inline-code-btn:hover {
   background-color: var(--accent-dark-hover);
 }
 
-.pen-full-btn:active {
-  transform: scale(0.98);
+.inline-code-btn:active {
+  transform: scale(0.96);
 }
 
+.inline-copy-feedback {
+  margin-left: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.inline-copy-feedback.is-error {
+  color: var(--text-danger);
+}
+
+.inline-copy-feedback.hidden {
+  display: none;
+}
+
+/* 7.2 Formulargruppen & Statusanzeige */
 .pen-field-group {
   display: flex;
   flex-direction: column;
@@ -678,7 +644,186 @@ body {
   display: none;
 }
 
-/* Abschnitts-Liste (untereinander, volle Breite, Name links, Aktionen rechts) */
+/* 7.3 Liedauswahl- & Neues-Lied-Buttons (einheitlich, mittig, ohne Hover) */
+.pen-picker-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 0.65rem;
+}
+
+.pen-picker-actions > button,
+.pen-picker-actions .pen-full-btn,
+#pen-song-picker-btn,
+#new-song-btn {
+  width: 100%;
+  max-width: 100%;
+  padding: 0.85rem 1.25rem;
+  text-align: center;
+}
+
+.pen-full-btn {
+  width: 100%;
+  padding: 0.85rem 1.25rem;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-inverse);
+  background-color: var(--accent-dark);
+  border: none;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  box-shadow: var(--shadow-pill);
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+
+.pen-picker-actions .pen-full-btn {
+  width: min(100%, 260px);
+}
+
+.pen-full-btn:hover,
+#pen-song-picker-btn:hover,
+#new-song-btn:hover,
+.pen-picker-trigger:hover {
+  background-color: var(--accent-dark);
+  transform: none;
+}
+
+.pen-full-btn:active {
+  transform: scale(0.98);
+}
+
+.pen-picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pen-picker-trigger:focus {
+  outline: none;
+}
+
+.pen-picker-trigger span {
+  display: block;
+  width: 100%;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 7.4 Popups für Liedauswahl & Neues Lied */
+.song-picker-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.song-picker-modal.hidden {
+  display: none;
+}
+
+.song-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(20, 22, 26, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.song-picker-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: 80dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card-lg);
+  box-shadow: var(--shadow-nav);
+  padding: 1.25rem;
+  animation: viewEnter 0.18s ease-out;
+}
+
+.song-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.song-picker-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.song-picker-search-wrap {
+  margin-bottom: 0.85rem;
+}
+
+#pen-song-modal-search {
+  width: 100%;
+  padding: 0.8rem 1.05rem;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  outline: none;
+}
+
+#pen-song-modal-search:focus {
+  background-color: var(--bg-surface);
+  border-color: var(--accent-dark);
+}
+
+.song-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.song-picker-item {
+  width: 100%;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  font-family: var(--font-main);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card-md);
+  cursor: pointer;
+}
+
+.song-picker-item.is-selected {
+  background-color: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: var(--text-inverse);
+}
+
+.song-picker-empty {
+  margin: 0.5rem 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* 7.5 Abschnitts-Reihenfolge (Chips) & Text-Editor */
 .arrangement-bar.hidden {
   display: none;
 }
@@ -703,6 +848,13 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-secondary);
+}
+
+.arrangement-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .arrangement-icon-btn {
@@ -758,13 +910,6 @@ body {
   box-shadow: 0 0 0 2px rgba(24, 26, 31, 0.12);
 }
 
-.arrangement-actions {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.50rem;
-}
-
 .chip-select-btn {
   flex: 1;
   min-width: 0;
@@ -772,6 +917,7 @@ body {
   border: none;
   background: transparent;
   padding: 0.15rem 0;
+  font-family: var(--font-main);
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -841,7 +987,7 @@ body {
   line-height: 1.5;
 }
 
-/* Fußzeile im Editor: Löschen, Abbrechen & Speichern nebeneinander */
+/* 7.6 Fußzeile im Editor: Löschen, Abbrechen & Speichern */
 .editor-footer-actions {
   display: flex;
   align-items: center;
@@ -906,162 +1052,6 @@ body {
   background-color: var(--accent-dark);
   border: none;
   box-shadow: var(--shadow-pill);
-}
-
-/* Eigener Auslöser & Such-Popup für die Liedauswahl */
-.pen-picker-trigger {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  font-family: var(--font-main);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background-color: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-input);
-  cursor: pointer;
-  text-align: center;
-}
-
-.pen-picker-trigger:focus {
-  background-color: var(--bg-surface);
-  border-color: var(--accent-dark);
-  outline: none;
-}
-
-.pen-picker-trigger span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pen-picker-trigger svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: var(--text-secondary);
-}
-
-.song-picker-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.song-picker-modal.hidden {
-  display: none;
-}
-
-.song-picker-backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: rgba(20, 22, 26, 0.45);
-  backdrop-filter: blur(2px);
-}
-
-.song-picker-dialog {
-  position: relative;
-  width: 100%;
-  max-width: 460px;
-  max-height: 80dvh;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card-lg);
-  box-shadow: var(--shadow-nav);
-  padding: 1.25rem;
-  animation: viewEnter 0.18s ease-out;
-}
-
-.song-picker-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.9rem;
-}
-
-.song-picker-header h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
-.song-picker-search-wrap {
-  margin-bottom: 0.85rem;
-}
-
-#pen-song-modal-search {
-  width: 100%;
-  padding: 0.8rem 1.05rem;
-  font-family: var(--font-main);
-  font-size: 0.95rem;
-  color: var(--text-primary);
-  background-color: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  outline: none;
-}
-
-#pen-song-modal-search:focus {
-  background-color: var(--bg-surface);
-  border-color: var(--accent-dark);
-}
-
-#new-song-modal #new-song-title-input {
-  background-color: var(--bg-surface-subtle);
-  border-radius: var(--radius-input);
-}
-
-#new-song-modal #new-song-title-input:focus {
-  background-color: var(--bg-surface);
-  border-color: var(--accent-dark);
-}
-
-.song-picker-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  overflow-y: auto;
-  padding-right: 0.15rem;
-}
-
-.song-picker-item {
-  width: 100%;
-  text-align: left;
-  padding: 0.85rem 1rem;
-  font-family: var(--font-main);
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  background-color: var(--bg-surface-subtle);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card-md);
-  cursor: pointer;
-}
-
-.song-picker-item.is-selected {
-  background-color: var(--accent-dark);
-  border-color: var(--accent-dark);
-  color: var(--text-inverse);
-}
-
-.song-picker-empty {
-  margin: 0.5rem 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--text-secondary);
 }
 
 /* ==========================================================================
@@ -1149,6 +1139,7 @@ body {
 
 .delete-rule-btn {
   padding: 0.35rem 0.75rem;
+  font-family: var(--font-main);
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -1306,6 +1297,7 @@ mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
   #back-btn,
   #setlist-back-btn {
     padding: 0.5rem 1.05rem;
+    font-family: var(--font-main);
     font-size: 0.92rem;
     font-weight: 600;
     background-color: var(--bg-surface);
