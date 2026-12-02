@@ -157,10 +157,19 @@ const penLoginErrorEl = document.getElementById("pen-login-error");
 const penEditorAreaEl = document.getElementById("pen-editor-area");
 const newSongBtn = document.getElementById("new-song-btn");
 const penLogoutBtn = document.getElementById("pen-logout-btn");
-const penSongSelectEl = document.getElementById("pen-song-select");
+const penSongPickerBtn = document.getElementById("pen-song-picker-btn");
+const penSongPickerLabelEl = document.getElementById("pen-song-picker-label");
+const penSongModalEl = document.getElementById("pen-song-modal");
+const penSongModalBackdropEl = document.getElementById("pen-song-modal-backdrop");
+const penSongModalCloseBtn = document.getElementById("pen-song-modal-close");
+const penSongModalSearchEl = document.getElementById("pen-song-modal-search");
+const penSongModalListEl = document.getElementById("pen-song-modal-list");
 const penStatusEl = document.getElementById("pen-status");
 
-const newSongCardEl = document.getElementById("new-song-card");
+const newSongModalEl = document.getElementById("new-song-modal");
+const newSongModalBackdropEl = document.getElementById("new-song-modal-backdrop");
+const newSongModalCloseBtn = document.getElementById("new-song-modal-close");
+const newSongModalErrorEl = document.getElementById("new-song-modal-error");
 const newSongTitleInputEl = document.getElementById("new-song-title-input");
 const createSongDraftBtn = document.getElementById("create-song-draft-btn");
 
@@ -1053,8 +1062,8 @@ function syncPenViewState() {
   if (penEditorAreaEl) {
     penEditorAreaEl.classList.toggle("hidden", !isPenAuthenticated);
   }
-  if (newSongCardEl) {
-    newSongCardEl.classList.toggle("hidden", !isPenAuthenticated || !isCreatingNewSong);
+  if (newSongModalEl && !isPenAuthenticated) {
+    newSongModalEl.classList.add("hidden");
   }
   if (penWebappUrlInputEl && !penWebappUrlInputEl.value) {
     penWebappUrlInputEl.value = getSavedWebappUrl();
@@ -1066,23 +1075,102 @@ function syncPenViewState() {
   renderSetlistView();
 }
 
-function populatePenSongSelect() {
-  if (!penSongSelectEl) return;
-  const previousTitle = !isCreatingNewSong && editingSong ? editingSong.title : penSongSelectEl.value;
-  penSongSelectEl.innerHTML = '<option value="">-- Lied wählen --</option>';
+function closeNewSongModal() {
+  newSongModalEl?.classList.add("hidden");
+  newSongModalErrorEl?.classList.add("hidden");
+}
 
-  allSongs.forEach((song) => {
-    const opt = document.createElement("option");
-    opt.value = song.title;
-    opt.textContent = song.title;
-    penSongSelectEl.appendChild(opt);
-  });
+function openNewSongMode() {
+  isCreatingNewSong = true;
+  editingSong = null;
+  currentSections = [];
+  currentOrderIndices = [];
+  selectedSectionIdx = 0;
+  updatePenPickerLabel("");
+  arrangementBarEl?.classList.add("hidden");
+  setPenStatus("");
+  newSongModalErrorEl?.classList.add("hidden");
 
-  if (!isCreatingNewSong && previousTitle && allSongs.some((s) => s.title === previousTitle)) {
-    penSongSelectEl.value = previousTitle;
-    if (!editingSong || editingSong.title !== previousTitle || currentSections.length === 0) {
-      loadSongIntoPen(previousTitle);
+  if (newSongTitleInputEl) {
+    newSongTitleInputEl.value = "";
+  }
+  newSongModalEl?.classList.remove("hidden");
+  window.setTimeout(() => {
+    newSongTitleInputEl?.focus();
+  }, 30);
+}
+
+function updatePenPickerLabel(title = "") {
+  if (!penSongPickerLabelEl) return;
+  penSongPickerLabelEl.textContent = title || "-- Lied wählen --";
+}
+
+function renderPenSongModalList(filterQuery = "") {
+  if (!penSongModalListEl) return;
+  const normalized = filterQuery.trim().toLowerCase();
+  const filtered = normalized
+    ? allSongs.filter((song) => song.title.toLowerCase().includes(normalized))
+    : allSongs;
+
+  penSongModalListEl.innerHTML = "";
+
+  if (filtered.length === 0) {
+    const emptyEl = document.createElement("p");
+    emptyEl.className = "song-picker-empty";
+    emptyEl.textContent = normalized
+      ? "Kein passendes Lied gefunden."
+      : "Keine Lieder vorhanden.";
+    penSongModalListEl.appendChild(emptyEl);
+    return;
+  }
+
+  const selectedTitle = !isCreatingNewSong && editingSong ? editingSong.title : "";
+
+  filtered.forEach((song) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "song-picker-item";
+    btn.textContent = song.title;
+    if (song.title === selectedTitle) {
+      btn.classList.add("is-selected");
     }
+    btn.addEventListener("click", () => {
+      closePenSongModal();
+      loadSongIntoPen(song.title);
+    });
+    penSongModalListEl.appendChild(btn);
+  });
+}
+
+function openPenSongModal() {
+  if (!penSongModalEl) return;
+  if (penSongModalSearchEl) {
+    penSongModalSearchEl.value = "";
+  }
+  renderPenSongModalList("");
+  penSongModalEl.classList.remove("hidden");
+  window.setTimeout(() => {
+    penSongModalSearchEl?.focus();
+  }, 30);
+}
+
+function closePenSongModal() {
+  penSongModalEl?.classList.add("hidden");
+}
+
+function populatePenSongSelect() {
+  const currentTitle = !isCreatingNewSong && editingSong ? editingSong.title : "";
+  if (currentTitle && allSongs.some((s) => s.title === currentTitle)) {
+    updatePenPickerLabel(currentTitle);
+    if (currentSections.length === 0) {
+      loadSongIntoPen(currentTitle);
+    }
+  } else if (!isCreatingNewSong) {
+    updatePenPickerLabel("");
+  }
+
+  if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+    renderPenSongModalList(penSongModalSearchEl ? penSongModalSearchEl.value : "");
   }
 }
 
@@ -1307,6 +1395,7 @@ function handleAddNewSection() {
 }
 
 function loadSongIntoPen(title) {
+  updatePenPickerLabel(title);
   isCreatingNewSong = false;
   newSongCardEl?.classList.add("hidden");
 
@@ -1328,27 +1417,16 @@ function loadSongIntoPen(title) {
   renderArrangementChips();
 }
 
-function openNewSongMode() {
-  isCreatingNewSong = true;
-  editingSong = null;
-  currentSections = [];
-  currentOrderIndices = [];
-  selectedSectionIdx = 0;
-  if (penSongSelectEl) penSongSelectEl.value = "";
-  if (newSongTitleInputEl) newSongTitleInputEl.value = "";
-  newSongCardEl?.classList.remove("hidden");
-  arrangementBarEl?.classList.add("hidden");
-  setPenStatus("");
-  newSongTitleInputEl?.focus();
-}
-
 function createNewSongDraft() {
   const title = (newSongTitleInputEl?.value || "").trim();
   if (!title) {
-    setPenStatus("Bitte zuerst einen Liedtitel eingeben.", true);
+    newSongModalErrorEl?.classList.remove("hidden");
     newSongTitleInputEl?.focus();
     return;
   }
+
+  newSongModalErrorEl?.classList.add("hidden");
+  closeNewSongModal();
 
   editingSong = { title, lyrics: "", isNew: true };
   currentSections = [
@@ -1423,19 +1501,19 @@ async function handleDeleteCurrentSong() {
     lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
   }
 
+  cancelSheetEditBtn?.addEventListener("click", () => {
   isCreatingNewSong = false;
   editingSong = null;
   currentSections = [];
   currentOrderIndices = [];
   selectedSectionIdx = 0;
 
-  newSongCardEl?.classList.add("hidden");
-  renderSongButtons(songSearchEl ? songSearchEl.value : "");
-  renderSetlistView();
-  populatePenSongSelect();
-  if (penSongSelectEl) penSongSelectEl.value = "";
-  renderArrangementChips();
-  setPenStatus(`„${targetTitle}“ wurde gelöscht.`);
+  updatePenPickerLabel("");
+  closeNewSongModal();
+  arrangementBarEl?.classList.add("hidden");
+  sectionEditorPanelEl?.classList.add("hidden");
+  setPenStatus("");
+});
 }
 
 async function handleSaveOrderToSheet() {
@@ -1478,7 +1556,7 @@ async function handleSaveOrderToSheet() {
       allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
       populatePenSongSelect();
-      if (penSongSelectEl) penSongSelectEl.value = editingSong.title;
+      updatePenPickerLabel(editingSong.title);
     }
 
     if (activeSong && activeSong.title === editingSong.title) {
@@ -1596,8 +1674,18 @@ penLogoutBtn?.addEventListener("click", () => {
   syncPenViewState();
 });
 
-penSongSelectEl?.addEventListener("change", (event) => {
-  loadSongIntoPen(event.target.value);
+penSongPickerBtn?.addEventListener("click", openPenSongModal);
+penSongModalBackdropEl?.addEventListener("click", closePenSongModal);
+penSongModalCloseBtn?.addEventListener("click", closePenSongModal);
+
+penSongModalSearchEl?.addEventListener("input", (event) => {
+  renderPenSongModalList(event.target.value);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+    closePenSongModal();
+  }
 });
 
 sectionLabelInputEl?.addEventListener("input", (event) => {
@@ -1631,23 +1719,17 @@ resetArrangementBtn?.addEventListener("click", () => {
 deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
 
 cancelSheetEditBtn?.addEventListener("click", () => {
-  if (isCreatingNewSong || editingSong?.isNew) {
-    isCreatingNewSong = false;
-    editingSong = null;
-    currentSections = [];
-    currentOrderIndices = [];
-    selectedSectionIdx = 0;
-    if (penSongSelectEl) penSongSelectEl.value = "";
-    newSongCardEl?.classList.add("hidden");
-    arrangementBarEl?.classList.add("hidden");
-    setPenStatus("Bearbeitung abgebrochen.");
-    return;
-  }
+  isCreatingNewSong = false;
+  editingSong = null;
+  currentSections = [];
+  currentOrderIndices = [];
+  selectedSectionIdx = 0;
 
-  if (editingSong) {
-    loadSongIntoPen(editingSong.title);
-    setPenStatus("Änderungen verworfen.");
-  }
+  updatePenPickerLabel("");
+  newSongCardEl?.classList.add("hidden");
+  arrangementBarEl?.classList.add("hidden");
+  sectionEditorPanelEl?.classList.add("hidden");
+  setPenStatus("");
 });
 
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
