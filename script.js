@@ -956,7 +956,8 @@ async function loadSongs(silent = false) {
       .map((row) => ({
         title: row[0].trim(),
         lyrics: (row[1] || "Kein Liedtext vorhanden.").trim(),
-      }));
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
 
     if (activeSong) {
       const updatedActive = allSongs.find((s) => s.title === activeSong.title);
@@ -1474,6 +1475,7 @@ async function handleSaveOrderToSheet() {
 
     if (!allSongs.some((s) => s.title.toLowerCase() === editingSong.title.toLowerCase())) {
       allSongs.push({ title: editingSong.title, lyrics: arrangedLyrics });
+      allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
       populatePenSongSelect();
       if (penSongSelectEl) penSongSelectEl.value = editingSong.title;

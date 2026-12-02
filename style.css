@@ -758,6 +758,13 @@ body {
   box-shadow: 0 0 0 2px rgba(24, 26, 31, 0.12);
 }
 
+.arrangement-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.50rem;
+}
+
 .chip-select-btn {
   flex: 1;
   min-width: 0;
