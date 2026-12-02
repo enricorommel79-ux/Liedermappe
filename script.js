@@ -212,7 +212,17 @@ let autoSyncTimerId = null;
 /* ==========================================================================
    HILFSFUNKTIONEN & CACHE-SPEICHER
    ========================================================================== */
-function escapeHtml(text) {
+
+function updateAppCreditsYear() {
+  const creditsEl = document.getElementById("app-credits");
+  if (!creditsEl) return;
+  const year = new Date().getFullYear();
+  creditsEl.textContent = `© ${year} Enrico Rommel · Erstellt für die Jugend Lintorf`;
+}
+
+updateAppCreditsYear();
+
+   function escapeHtml(text) {
   return String(text)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -789,60 +799,76 @@ function closeMobileSetlistSong() {
 }
 
 function renderSetlistView() {
-  if (!setlistSongListEl) return;
-  setlistSongListEl.innerHTML = "";
-  setSetlistStatus("");
+  const listEl = document.getElementById("setlist-song-list");
+  if (!listEl) return;
 
-  const songsInSetlist = setlistTitles
-    .map((title) => allSongs.find((s) => s.title.trim().toLowerCase() === title.trim().toLowerCase()))
+  const songMap = new Map(
+    (Array.isArray(allSongs) ? allSongs : []).map((s) => [s.title.trim().toLowerCase(), s])
+  );
+
+  const items = (Array.isArray(setlistTitles) ? setlistTitles : [])
+    .map((rawTitle) => {
+      const clean = String(rawTitle || "").trim();
+      if (!clean) return null;
+      return songMap.get(clean.toLowerCase()) || { title: clean, lyrics: "Liedtext wird geladen..." };
+    })
     .filter(Boolean);
 
-  if (songsInSetlist.length === 0) {
-    setlistSongListEl.textContent = "Keine Lieder in der Setliste.";
+  listEl.innerHTML = "";
+
+  if (items.length === 0) {
+    listEl.textContent = "Keine Lieder in der Setliste.";
     return;
   }
 
-  songsInSetlist.forEach((song) => {
-    const row = document.createElement("div");
-    row.className = "song-row";
-
+  items.forEach((song) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "song-btn";
-    btn.dataset.title = song.title;
+    if (activeSetlistSong && activeSetlistSong.title === song.title) {
+      btn.classList.add("active");
+    }
 
     const labelSpan = document.createElement("span");
     labelSpan.className = "song-btn-label";
     labelSpan.textContent = song.title;
     btn.appendChild(labelSpan);
 
-    if (activeSetlistSong && activeSetlistSong.title === song.title) {
-      btn.classList.add("active");
-    }
-    btn.addEventListener("click", () => openSetlistSong(song));
-    row.appendChild(btn);
-
     if (isPenAuthenticated) {
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "setlist-remove-btn";
-      delBtn.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
-      delBtn.title = "Aus Setliste entfernen";
-      delBtn.innerHTML = `
+      const removeSpan = document.createElement("span");
+      removeSpan.className = "setlist-remove-icon";
+      removeSpan.setAttribute("role", "button");
+      removeSpan.setAttribute("tabindex", "0");
+      removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
+      removeSpan.title = "Aus Setliste entfernen";
+      removeSpan.innerHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
         </svg>
       `;
-      delBtn.addEventListener("click", (e) => {
-        e.preventDefault();
+
+      removeSpan.addEventListener("click", (e) => {
         e.stopPropagation();
         removeSongFromSetlist(song.title);
       });
-      row.appendChild(delBtn);
+
+      removeSpan.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          removeSongFromSetlist(song.title);
+        }
+      });
+
+      btn.appendChild(removeSpan);
     }
 
-    setlistSongListEl.appendChild(row);
+    btn.addEventListener("click", () => {
+      openSetlistSong(song, btn);
+    });
+
+    listEl.appendChild(btn);
   });
 }
 
@@ -1106,9 +1132,15 @@ function openNewSongMode() {
   }, 30);
 }
 
-function updatePenPickerLabel(title = "") {
+function updatePenPickerLabel(title) {
   if (!penSongPickerLabelEl) return;
-  penSongPickerLabelEl.textContent = title || "-- Lied wählen --";
+  const iconEl = document.getElementById("pen-song-picker-icon");
+  const hasSong = Boolean(title && String(title).trim());
+
+  penSongPickerLabelEl.textContent = hasSong ? title : "Lied wählen";
+  if (iconEl) {
+    iconEl.classList.toggle("hidden", hasSong);
+  }
 }
 
 function renderPenSongModalList(filterQuery = "") {
@@ -1590,6 +1622,7 @@ async function handleSaveOrderToSheet() {
       allSongs.push({ title: editingSong.title, lyrics: arrangedLyrics });
       allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
+      renderSetlistView();
       populatePenSongSelect();
       updatePenPickerLabel(editingSong.title);
     }

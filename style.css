@@ -479,6 +479,23 @@ body {
   transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
+.setlist-remove-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--text-danger);
+}
+
+.setlist-remove-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  display: block;
+}
+
 .setlist-remove-btn svg {
   width: 18px;
   height: 18px;
@@ -645,6 +662,8 @@ body {
 }
 
 /* 7.3 Liedauswahl- & Neues-Lied-Buttons (einheitlich, mittig, ohne Hover) */
+
+/* 7.3 Liedauswahl- & Neues-Lied-Buttons (einheitlich, mittig, ohne Hover) */
 .pen-picker-actions {
   display: flex;
   flex-direction: column;
@@ -653,18 +672,15 @@ body {
   gap: 0.65rem;
 }
 
-.pen-picker-actions > button,
-.pen-picker-actions .pen-full-btn,
+.pen-full-btn,
 #pen-song-picker-btn,
 #new-song-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   width: 100%;
   max-width: 100%;
-  padding: 0.85rem 1.25rem;
-  text-align: center;
-}
-
-.pen-full-btn {
-  width: 100%;
   padding: 0.85rem 1.25rem;
   font-family: var(--font-main);
   font-size: 0.95rem;
@@ -679,10 +695,6 @@ body {
   transition: transform 0.15s ease;
 }
 
-.pen-picker-actions .pen-full-btn {
-  width: min(100%, 260px);
-}
-
 .pen-full-btn:hover,
 #pen-song-picker-btn:hover,
 #new-song-btn:hover,
@@ -691,25 +703,38 @@ body {
   transform: none;
 }
 
-.pen-full-btn:active {
+.pen-full-btn:active,
+#pen-song-picker-btn:active,
+#new-song-btn:active {
   transform: scale(0.98);
-}
-
-.pen-picker-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
 }
 
 .pen-picker-trigger:focus {
   outline: none;
 }
 
-.pen-picker-trigger span {
+.pen-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: auto;
+}
+
+.pen-btn-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
   display: block;
-  width: 100%;
-  text-align: center;
+}
+
+#pen-song-picker-label {
+  display: inline-block;
+  width: auto;
+  max-width: calc(100% - 2rem);
+  color: inherit;
+  font-size: inherit;
+  line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -771,6 +796,10 @@ body {
   margin-bottom: 0.85rem;
 }
 
+.pen-btn-icon.hidden {
+  display: none;
+}
+
 #pen-song-modal-search {
   width: 100%;
   padding: 0.8rem 1.05rem;
@@ -824,6 +853,13 @@ body {
 }
 
 /* 7.5 Abschnitts-Reihenfolge (Chips) & Text-Editor */
+.field-hint {
+  margin: 0.1rem 0 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
 .arrangement-bar.hidden {
   display: none;
 }
@@ -1166,6 +1202,15 @@ mark.word-hl[data-color="c7"] { background-color: var(--hl-c7); }
 mark.word-hl[data-color="c8"] { background-color: var(--hl-c8); }
 mark.word-hl[data-color="c9"] { background-color: var(--hl-c9); }
 mark.word-hl[data-color="c10"] { background-color: var(--hl-c10); }
+
+.app-credits {
+  margin: 0.75rem 0 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
 
 /* ==========================================================================
    9. SCHWEBENDE BOTTOM-NAVIGATION-LEISTE

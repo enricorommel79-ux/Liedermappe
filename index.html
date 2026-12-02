@@ -66,7 +66,13 @@
             <h2>Lied auswählen</h2>
             <div class="pen-field-group pen-picker-actions">
               <button id="pen-song-picker-btn" class="pen-full-btn pen-picker-trigger" type="button">
-                <span id="pen-song-picker-label">-- Lied wählen --</span>
+                <span id="pen-song-picker-icon" class="pen-btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m21 21-4.35-4.35" />
+                  </svg>
+                </span>
+                <span id="pen-song-picker-label">Lied wählen</span>
               </button>
               <button id="new-song-btn" class="pen-full-btn" type="button">+ Neues Lied</button>
             </div>
@@ -117,6 +123,9 @@
                   placeholder="Abschnittsname eingeben"
                   autocomplete="off"
                 />
+                <p class="field-hint">
+                  Erkannte Begriffe: Vers, Strophe, Pre-Chorus / Prechorus, Chorus, Refrain, Bridge, Intro, Outro, Interlude, Tag, Coda, Part (optional mit Nummer oder Zusatz)
+                </p>
               </div>
               <div class="pen-field-group">
                 <label for="section-body-textarea" class="field-label">Text des Abschnitts</label>
@@ -245,6 +254,7 @@
 
           <div id="highlight-rules-list" class="highlight-rules-list"></div>
         </div>
+        <p id="app-credits" class="app-credits">© 2026 Enrico Rommel · Erstellt für die Jugend Lintorf</p>
       </div>
     </section>
   </main>
