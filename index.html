@@ -23,8 +23,6 @@
   </header>
 
   <main class="app-main">
-    <!-- Ansicht 1: Stift (Platzhalter für spätere Funktion) -->
-    <!-- Ansicht 1: Stift (Beschreibung, Anmeldeformular & Abschnitte bearbeiten) -->
     <!-- Ansicht 1: Stift (Erklärung & Anmeldung vor Login, danach nur Liedauswahl + Abmelden + Reihenfolge) -->
     <section id="view-pen" class="page-view hidden" aria-label="Abschnitte bearbeiten">
       <div class="pen-stack">
@@ -147,6 +145,7 @@
               </div>
             </div>
 
+            <p id="editor-save-status" class="pen-status hidden" aria-live="polite"></p>
             <div class="editor-footer-actions">
               <button id="delete-song-btn" class="danger-pill-btn" type="button" aria-label="Löschen" title="Löschen">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -181,7 +180,22 @@
 
         <div id="lyrics-view" class="editor" aria-live="polite">
           <div class="mobile-header mobile-only">
-            <button id="back-btn" type="button">← Zurück</button>
+            <button id="back-btn" class="mobile-header-btn" type="button">← Zurück</button>
+            <button
+              id="share-song-btn"
+              class="mobile-header-btn hidden"
+              type="button"
+              aria-label="Liedtext teilen"
+              title="Liedtext teilen"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+            </button>
           </div>
           <div class="editor-content">
             <div class="song-header-card">
@@ -203,7 +217,22 @@
 
         <div id="setlist-lyrics-view" class="editor" aria-live="polite">
           <div class="mobile-header mobile-only">
-            <button id="setlist-back-btn" type="button">← Zurück</button>
+            <button id="setlist-back-btn" class="mobile-header-btn" type="button">← Zurück</button>
+            <button
+              id="setlist-share-song-btn"
+              class="mobile-header-btn hidden"
+              type="button"
+              aria-label="Liedtext teilen"
+              title="Liedtext teilen"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+            </button>
           </div>
           <div class="editor-content">
             <div class="song-header-card">

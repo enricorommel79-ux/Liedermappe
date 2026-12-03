@@ -123,6 +123,7 @@ const songListEl = document.getElementById("song-list");
 const songSearchEl = document.getElementById("song-search");
 const lyricsViewEl = document.getElementById("lyrics-view");
 const backBtn = document.getElementById("back-btn");
+const shareSongBtn = document.getElementById("share-song-btn");
 const songTitleEl = document.getElementById("song-title");
 const songLyricsEl = document.getElementById("song-lyrics");
 const reloadBtn = document.getElementById("reload-btn");
@@ -132,6 +133,7 @@ const setlistSongListEl = document.getElementById("setlist-song-list");
 const setlistStatusEl = document.getElementById("setlist-status");
 const setlistLyricsViewEl = document.getElementById("setlist-lyrics-view");
 const setlistBackBtn = document.getElementById("setlist-back-btn");
+const setlistShareSongBtn = document.getElementById("setlist-share-song-btn");
 const setlistSongTitleEl = document.getElementById("setlist-song-title");
 const setlistSongLyricsEl = document.getElementById("setlist-song-lyrics");
 
@@ -175,6 +177,7 @@ const newSongModalCloseBtn = document.getElementById("new-song-modal-close");
 const newSongModalErrorEl = document.getElementById("new-song-modal-error");
 const newSongTitleInputEl = document.getElementById("new-song-title-input");
 const createSongDraftBtn = document.getElementById("create-song-draft-btn");
+const editorSaveStatusEl = document.getElementById("editor-save-status");
 
 const editingSongTitleEl = document.getElementById("editing-song-title");
 const arrangementBarEl = document.getElementById("arrangement-bar");
@@ -568,6 +571,37 @@ function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstL
   );
 }
 
+async function shareSongText(song) {
+  if (!song || !song.title) return;
+
+  const title = String(song.title).trim();
+  const lyrics = String(song.lyrics || "").trim();
+  const sharePayloadText = lyrics ? `${title}\n\n${lyrics}` : title;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: title,
+        text: sharePayloadText,
+      });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return;
+      }
+    }
+  }
+
+  try {
+    const copied = await copyTextToClipboard(sharePayloadText);
+    if (copied) {
+      window.alert("Liedtitel und Liedtext wurden in die Zwischenablage kopiert.");
+    }
+  } catch (err) {
+    console.warn("Teilen/Kopieren fehlgeschlagen:", err);
+  }
+}
+
 function renderHighlightedLyricsInto(targetEl, lyricsText) {
   const rawText = String(lyricsText || "");
   if (!sectionColorState.enabled) {
@@ -713,6 +747,7 @@ function resetSongSelection() {
   songListEl?.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
+  shareSongBtn?.classList.remove("hidden");
 }
 
 function resetSetlistSelection() {
@@ -721,6 +756,7 @@ function resetSetlistSelection() {
   setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.remove("active");
   });
+  shareSongBtn?.classList.remove("hidden");
 }
 
 function navigateTo(viewId) {
@@ -812,6 +848,7 @@ function openSong(song) {
   isClosingSong = false;
   songTitleEl.textContent = song.title;
   renderHighlightedLyricsInto(songLyricsEl, song.lyrics);
+  shareSongBtn?.classList.remove("hidden");
 
   songListEl.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.title === song.title);
@@ -835,6 +872,7 @@ function openSetlistSong(song) {
   isClosingSetlistSong = false;
   setlistSongTitleEl.textContent = song.title;
   renderHighlightedLyricsInto(setlistSongLyricsEl, song.lyrics);
+  shareSongBtn?.classList.remove("hidden");
 
   setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.title === song.title);
@@ -906,7 +944,7 @@ function renderSetlistView() {
   listEl.innerHTML = "";
 
  if (items.length === 0) {
-  listEl.textContent = "Keine Lieder in der Setliste.";
+  listEl.textContent = "Keine Lieder vorhanden.";
   listEl.style.textAlign = "center";
   return;
 }
@@ -1210,6 +1248,15 @@ function closeNewSongModal() {
     isCreatingNewSong = false;
   }
   syncPenSongSelectCardVisibility();
+}
+
+function setPenStatus(message, isError = false) {
+  [penStatusEl, editorSaveStatusEl].forEach((el) => {
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.toggle("is-error", Boolean(message && isError));
+    el.classList.toggle("hidden", !message);
+  });
 }
 
 newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
@@ -1724,9 +1771,9 @@ async function handleSaveOrderToSheet() {
       renderHighlightedLyrics(arrangedLyrics);
     }
 
-    isCreatingNewSong = false;
+   isCreatingNewSong = false;
     closeNewSongModal();
-    loadSongIntoPen(editingSong.title);
+    renderArrangementChips();
     setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");
   } catch (err) {
     setPenStatus(err.message || "Fehler beim Speichern im Sheet.", true);
