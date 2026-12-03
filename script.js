@@ -872,7 +872,7 @@ function openSetlistSong(song) {
   isClosingSetlistSong = false;
   setlistSongTitleEl.textContent = song.title;
   renderHighlightedLyricsInto(setlistSongLyricsEl, song.lyrics);
-  shareSongBtn?.classList.remove("hidden");
+  setlistShareSongBtn?.classList.remove("hidden");
 
   setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.title === song.title);
@@ -1173,6 +1173,60 @@ async function loadSongs(silent = false) {
     }
   }
 }
+
+function setupClearableInputs() {
+  const fields = document.querySelectorAll(
+    'input[type="search"], input[type="text"], input[type="url"], textarea.section-textarea'
+  );
+
+  fields.forEach((field) => {
+    if (field.dataset.clearableInit === "1") return;
+    field.dataset.clearableInit = "1";
+
+    const isTextarea = field.tagName === "TEXTAREA";
+    const usesSubtleBg = field.id !== "song-search";
+
+    const wrap = document.createElement("div");
+    wrap.className = "clearable-input-wrap";
+    if (isTextarea) wrap.classList.add("is-textarea");
+    if (usesSubtleBg) wrap.classList.add("is-subtle-field");
+
+    field.parentNode.insertBefore(wrap, field);
+    wrap.appendChild(field);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "input-clear-btn";
+    clearBtn.hidden = true;
+    clearBtn.setAttribute("aria-label", "Eingabe löschen");
+    clearBtn.title = "Eingabe löschen";
+    clearBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
+    `;
+
+    const syncVisibility = () => {
+      clearBtn.hidden = field.value.length === 0;
+    };
+
+    clearBtn.addEventListener("click", () => {
+      field.value = "";
+      syncVisibility();
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
+    });
+
+    field.addEventListener("input", syncVisibility);
+    field.addEventListener("change", syncVisibility);
+
+    wrap.appendChild(clearBtn);
+    syncVisibility();
+  });
+}
+
+setupClearableInputs();
 
 async function handleSaveSheetId() {
   const cleanId = extractSheetId(sheetIdInputEl?.value || "");
@@ -1835,6 +1889,14 @@ if (backBtn) {
 if (setlistBackBtn) {
   setlistBackBtn.addEventListener("click", closeMobileSetlistSong);
 }
+
+shareSongBtn?.addEventListener("click", () => {
+  shareSongText(activeSong);
+});
+
+setlistShareSongBtn?.addEventListener("click", () => {
+  shareSongText(activeSetlistSong);
+});
 
 if (reloadBtn) {
   reloadBtn.addEventListener("click", () => loadSongs(false));

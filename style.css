@@ -55,13 +55,91 @@
   --shadow-card: 0 8px 24px rgba(20, 22, 26, 0.05);
   --shadow-pill: 0 4px 12px rgba(24, 26, 31, 0.14);
   --shadow-nav: 0 12px 30px rgba(20, 22, 26, 0.22);
+
 }
+
 
 /* ==========================================================================
    2. BASIS-RESET & SEITENGRUNDGERÜST
    ========================================================================== */
 * {
   box-sizing: border-box;
+}
+
+/* Standard-X von Suchfeldern (Chrome/Safari/Edge) ausblenden */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Wrapper für Eingabefelder mit eigenem X-Button */
+.clearable-input-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.clearable-input-wrap.is-textarea {
+  align-items: flex-start;
+}
+
+.clearable-input-wrap input,
+.clearable-input-wrap textarea {
+  width: 100%;
+  padding-right: 2.75rem !important;
+}
+
+/* Einheitlicher X-Button im App-Stil */
+.input-clear-btn {
+  position: absolute;
+  right: 0.65rem;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clearable-input-wrap.is-subtle-field .input-clear-btn {
+  background-color: var(--bg-surface);
+}
+
+.clearable-input-wrap.is-textarea .input-clear-btn {
+  top: 0.65rem;
+}
+
+.input-clear-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.input-clear-btn:hover {
+  background-color: var(--border-subtle);
+}
+
+.input-clear-btn:active {
+  transform: scale(0.92);
+}
+
+.input-clear-btn.hidden {
+  display: none;
+}
+
+.input-clear-btn[hidden] {
+  display: none !important;
 }
 
 html,
@@ -278,7 +356,7 @@ body {
 }
 
 #sheet-id-input {
-  text-align: center;
+  text-align: left;
 }
 
 #sheet-id-input:focus,
