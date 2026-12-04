@@ -22,6 +22,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     const sheet = ss.getSheets()[0];
     const action = String(data.action || "save").trim().toLowerCase();
 
+    // 1. Setliste in Zelle D1 (Zeile 1, Spalte 4) speichern oder leeren
     if (action === "setlist") {
       const titles = Array.isArray(data.titles)
         ? data.titles.map((t) => String(t || "").trim()).filter(Boolean)
@@ -51,28 +52,38 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       }
     }
 
+    // 2. Lied in Spalte A bis C komplett löschen (Spalte D bleibt unberührt)
     if (action === "delete") {
       if (matchedRowIndex !== -1) {
-        sheet.getRange(matchedRowIndex, 1, 1, 3).clearContent();
+        const rangeAC = sheet.getRange(matchedRowIndex, 1, 1, 3);
+        rangeAC.clearContent();
+        rangeAC.deleteCells(SpreadsheetApp.Dimension.ROWS);
         return jsonResponse({ ok: true, action: "delete", title: songTitle });
       }
       return jsonResponse({ ok: false, error: "Lied im Sheet nicht gefunden." });
     }
 
+    // 3. Lied speichern (aktualisieren oder als neues Lied in die nächste freie A-Zeile)
     const newLyrics = String(data.lyrics || "");
 
     if (matchedRowIndex !== -1) {
       sheet.getRange(matchedRowIndex, 1).setValue(songTitle);
       sheet.getRange(matchedRowIndex, 2).setValue(newLyrics);
-      return jsonResponse({ ok: true, action: "update", row: matchedRowIndex, title: songTitle });
+      return jsonResponse({
+        ok: true,
+        action: "update",
+        row: matchedRowIndex,
+        title: songTitle,
+      });
     }
 
+    // Nächste freie Zeile in Spalte A ermitteln (ab Zeile 2)
     let targetRow = 2;
     if (lastRow >= 2) {
-      const colA = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      const colAValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
       let lastSongRow = 1;
-      for (let i = 0; i < colA.length; i++) {
-        if (String(colA[i][0] || "").trim() !== "") {
+      for (let i = 0; i < colAValues.length; i++) {
+        if (String(colAValues[i][0] || "").trim() !== "") {
           lastSongRow = i + 2;
         }
       }
@@ -82,9 +93,17 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     sheet.getRange(targetRow, 1).setValue(songTitle);
     sheet.getRange(targetRow, 2).setValue(newLyrics);
 
-    return jsonResponse({ ok: true, action: "create", row: targetRow, title: songTitle });
+    return jsonResponse({
+      ok: true,
+      action: "create",
+      row: targetRow,
+      title: songTitle,
+    });
   } catch (err) {
-    return jsonResponse({ ok: false, error: err && err.message ? err.message : String(err) });
+    return jsonResponse({
+      ok: false,
+      error: err && err.message ? err.message : String(err),
+    });
   } finally {
     try {
       lock.releaseLock();
