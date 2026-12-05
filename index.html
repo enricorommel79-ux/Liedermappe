@@ -271,6 +271,7 @@
           </div>
         </div>
         <p id="app-credits" class="app-credits">© 2026 Enrico Rommel · Erstellt für die Jugend Lintorf</p>
+        <p id="app-version" class="app-credits"></p>
       </div>
     </section>
   </main>
@@ -380,10 +381,35 @@
   <script src="script.js"></script>
   <script>
     if ("serviceWorker" in navigator) {
+      let refreshing = false;
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch((err) => {
-          console.warn("Service Worker Registrierung fehlgeschlagen:", err);
-        });
+        navigator.serviceWorker
+          .register("./sw.js", { updateViaCache: "none" })
+          .then((reg) => {
+            reg.update();
+            if (reg.waiting) {
+              reg.waiting.postMessage({ type: "SKIP_WAITING" });
+            }
+            reg.addEventListener("updatefound", () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener("statechange", () => {
+                if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                  newWorker.postMessage({ type: "SKIP_WAITING" });
+                }
+              });
+            });
+          })
+          .catch((err) => {
+            console.warn("Service Worker Registrierung fehlgeschlagen:", err);
+          });
       });
     }
   </script>

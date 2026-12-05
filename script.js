@@ -8,6 +8,8 @@ const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
 
+const APP_VERSION_NAME = "V1.0.1-Beta";
+
 const APPS_SCRIPT_CODE = `function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -264,7 +266,15 @@ let activeColorPickerTypeId = null;
    HILFSFUNKTIONEN & CACHE-SPEICHER
    ========================================================================== */
 
-function updateAppCreditsYear() {
+function updateAppVersionLabel() {
+  const versionEl = document.getElementById("app-version");
+  if (!versionEl) return;
+  versionEl.textContent = `Version ${APP_VERSION_NAME}`;
+}
+
+updateAppVersionLabel();
+
+   function updateAppCreditsYear() {
   const creditsEl = document.getElementById("app-credits");
   if (!creditsEl) return;
   const year = new Date().getFullYear();
