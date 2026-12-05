@@ -8,7 +8,7 @@ const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
 
-const APP_VERSION_NAME = "V1.0.1-Beta";
+const APP_VERSION_NAME = "1.0.1-Beta";
 
 const APPS_SCRIPT_CODE = `function doPost(e) {
   const lock = LockService.getScriptLock();
