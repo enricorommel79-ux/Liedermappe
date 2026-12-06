@@ -1,4 +1,4 @@
-const APP_CACHE_NAME = "liedermappe-pwa-v4-0"; // Bei jedem Code-Update hochzählen (v3, v4, ...)
+const APP_CACHE_NAME = "liedermappe-pwa-v5-0"; // Bei jedem Code-Update hochzählen (v3, v4, ...)
 const SHEET_CACHE_NAME = "liedermappe-sheet-cache-v1";
 
 const ASSETS = [

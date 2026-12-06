@@ -10,7 +10,7 @@ const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
-const APP_VERSION_NAME = "1.1.0-Beta";
+const APP_VERSION_NAME = "2.0.0";
 
 // Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
 // Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"
@@ -25,6 +25,8 @@ const CUSTOM_SECTION_MAPPINGS = {
   "bridge": "Bridge",
   "intro": "Intro",
   "outro": "Outro",
+  "ending": "Outro",
+  "Ending": "Outro",
   "interlude": "Interlude",
   "tag": "Tag",
   "coda": "Coda",
@@ -868,7 +870,8 @@ function renderSectionColorsSettings() {
     colorBtn.className = "section-color-pick-btn";
     colorBtn.dataset.color = currentColor;
     colorBtn.classList.toggle("is-inactive-color", !isActive);
-    colorBtn.textContent = "Farbe wählen";
+    colorBtn.setAttribute("aria-label", `Farbe für ${def.label} wählen`);
+    colorBtn.title = `Farbe für ${def.label} wählen`;
     colorBtn.addEventListener("click", () => openSectionColorModal(def));
 
     row.appendChild(nameEl);
@@ -1127,11 +1130,160 @@ function renderSetlistView() {
   });
 }
 
+/* ==========================================================================
+   INTELLIGENTE LIEDERSUCHE (TIPPFEHLER, SATZZEICHEN & VOLLTEXT)
+   ========================================================================== */
+function normalizeSearchText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
+    .replace(/[^a-z0-9\s]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function levenshteinDistance(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+
+  for (let i = 1; i <= a.length; i++) {
+    let current = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const nextVal = Math.min(
+        prev[j] + 1,
+        current + 1,
+        prev[j - 1] + cost
+      );
+      prev[j - 1] = current;
+      current = nextVal;
+    }
+    prev[b.length] = current;
+  }
+
+  return prev[b.length];
+}
+
+function isWordFuzzyMatch(queryWord, candidateWord) {
+  if (!queryWord || !candidateWord) return false;
+  if (candidateWord.includes(queryWord) || queryWord.includes(candidateWord)) {
+    return true;
+  }
+
+  const maxLen = Math.max(queryWord.length, candidateWord.length);
+  const allowedDistance = maxLen <= 3 ? 0 : maxLen <= 6 ? 1 : 2;
+  if (allowedDistance === 0) return false;
+
+  return levenshteinDistance(queryWord, candidateWord) <= allowedDistance;
+}
+
+function scoreSongSearchMatch(song, rawQuery) {
+  const normQuery = normalizeSearchText(rawQuery);
+  if (!normQuery) return 1;
+
+  const normTitle = normalizeSearchText(song.title);
+  const normLyrics = normalizeSearchText(song.lyrics);
+  const queryWords = normQuery.split(" ").filter(Boolean);
+  const titleWords = normTitle.split(" ").filter(Boolean);
+  const lyricsWords = normLyrics.split(" ").filter(Boolean);
+
+  // 1. Direkter Treffer im Titel
+  if (normTitle.includes(normQuery)) {
+    return normTitle.startsWith(normQuery) ? 1000 : 850;
+  }
+
+  // 2. Alle Suchwörter im Titel (inkl. Tippfehler-Toleranz pro Wort)
+  if (queryWords.length > 0 && titleWords.length > 0) {
+    let titleWordScore = 0;
+    const allTitleWordsMatched = queryWords.every((qWord) => {
+      if (titleWords.some((tWord) => tWord.includes(qWord) || qWord.includes(tWord))) {
+        titleWordScore += 120;
+        return true;
+      }
+      const fuzzyMatch = titleWords.find((tWord) => isWordFuzzyMatch(qWord, tWord));
+      if (fuzzyMatch) {
+        const dist = levenshteinDistance(qWord, fuzzyMatch);
+        titleWordScore += Math.max(40, 100 - dist * 25);
+        return true;
+      }
+      return false;
+    });
+
+    if (allTitleWordsMatched) {
+      return 600 + titleWordScore;
+    }
+  }
+
+  // 3. Direkter Treffer im Liedtext
+  if (normLyrics.includes(normQuery)) {
+    return 450;
+  }
+
+  // 4. Alle Suchwörter im Liedtext (inkl. Tippfehler-Toleranz)
+  if (queryWords.length > 0 && lyricsWords.length > 0) {
+    let lyricsWordScore = 0;
+    const allLyricsWordsMatched = queryWords.every((qWord) => {
+      if (lyricsWords.some((lWord) => lWord.includes(qWord) || qWord.includes(lWord))) {
+        lyricsWordScore += 45;
+        return true;
+      }
+      const fuzzyMatch = lyricsWords.find((lWord) => isWordFuzzyMatch(qWord, lWord));
+      if (fuzzyMatch) {
+        const dist = levenshteinDistance(qWord, fuzzyMatch);
+        lyricsWordScore += Math.max(15, 35 - dist * 10);
+        return true;
+      }
+      return false;
+    });
+
+    if (allLyricsWordsMatched) {
+      return 200 + lyricsWordScore;
+    }
+  }
+
+  // 5. Teilweiser Wort-Treffer (ab mindestens 3 Zeichen)
+  const partialHits = queryWords.filter((qWord) => {
+    if (qWord.length < 3) return false;
+    return (
+      titleWords.some((tWord) => isWordFuzzyMatch(qWord, tWord)) ||
+      lyricsWords.some((lWord) => isWordFuzzyMatch(qWord, lWord))
+    );
+  }).length;
+
+  if (partialHits > 0 && queryWords.length > 1) {
+    return 50 * partialHits;
+  }
+
+  return 0;
+}
+
+function getFilteredAndRankedSongs(rawQuery = "") {
+  const trimmedQuery = String(rawQuery || "").trim();
+  const normalized = normalizeSearchText(trimmedQuery);
+
+  if (!normalized) {
+    return allSongs.slice();
+  }
+
+  return allSongs
+    .map((song) => ({ song, score: scoreSongSearchMatch(song, trimmedQuery) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.song.title.localeCompare(b.song.title, "de", { sensitivity: "base" });
+    })
+    .map((entry) => entry.song);
+}
+
 function renderSongButtons(filterQuery = "") {
-  const normalized = filterQuery.trim().toLowerCase();
-  const filtered = normalized
-    ? allSongs.filter((song) => song.title.toLowerCase().includes(normalized))
-    : allSongs;
+  const normalized = normalizeSearchText(filterQuery);
+  const filtered = getFilteredAndRankedSongs(filterQuery);
 
   songListEl.innerHTML = "";
 
@@ -1881,10 +2033,8 @@ function updatePenPickerLabel(title) {
 
 function renderPenSongModalList(filterQuery = "") {
   if (!penSongModalListEl) return;
-  const normalized = filterQuery.trim().toLowerCase();
-  const filtered = normalized
-    ? allSongs.filter((song) => song.title.toLowerCase().includes(normalized))
-    : allSongs;
+  const normalized = normalizeSearchText(filterQuery);
+  const filtered = getFilteredAndRankedSongs(filterQuery);
 
   penSongModalListEl.innerHTML = "";
 

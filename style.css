@@ -1157,23 +1157,29 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .section-color-pick-btn {
-  padding: 0.35rem 0.8rem;
-  font-family: var(--font-main);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  border: 1px solid rgba(20, 22, 26, 0.18);
-  border-radius: var(--radius-pill);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(0, 0, 0, 0.16);
+  background-color: var(--hl-bg, #dbeafe);
   cursor: pointer;
-  transition: transform 0.14s ease, opacity 0.15s ease;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
 }
 
-.section-color-pick-btn:active {
-  transform: scale(0.96);
+.section-color-pick-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
+}
+
+.section-color-pick-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .section-color-pick-btn.is-inactive-color {
-  opacity: 0.55;
+  opacity: 0.4;
 }
 
 /* Popup für die Farbauswahl */
