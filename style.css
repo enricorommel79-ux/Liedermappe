@@ -162,6 +162,10 @@ body {
   display: none;
 }
 
+.hidden {
+  display: none !important;
+}
+
 /* ==========================================================================
    3. KOPFZEILE (TOP-BAR: TITEL MITTIG, AKTIONEN RECHTSBÜNDIG)
    ========================================================================== */
