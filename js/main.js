@@ -1,0 +1,266 @@
+/* ==========================================================================
+   MASTER-DATEI: EVENT-LISTENER, AUTO-SYNC & APP-START
+   ========================================================================== */
+// Navigation & Liederliste
+navButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.target;
+    if (target !== "view-home") {
+      resetSongSelection();
+      lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
+    }
+    if (target !== "view-setlist") {
+      resetSetlistSelection();
+      setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
+    }
+    navigateTo(target);
+  });
+});
+
+songSearchEl?.addEventListener("input", (e) => renderSongButtons(e.target.value));
+backBtn?.addEventListener("click", closeMobileSong);
+setlistBackBtn?.addEventListener("click", closeMobileSetlistSong);
+shareSongBtn?.addEventListener("click", () => shareSongText(activeSong));
+setlistShareSongBtn?.addEventListener("click", () => shareSongText(activeSetlistSong));
+reloadBtn?.addEventListener("click", () => loadSongs(false));
+
+
+
+// Einstellungen & Farben
+saveSheetIdBtn?.addEventListener("click", handleSaveSheetId);
+sheetIdInputEl?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleSaveSheetId();
+  }
+});
+
+toggleAllSectionHlBtn?.addEventListener("click", () => {
+  sectionColorState.enabled = !sectionColorState.enabled;
+  saveSectionColorState();
+  renderSectionColorsSettings();
+  refreshLiveHighlights();
+});
+
+sectionColorModalBackdropEl?.addEventListener("click", closeSectionColorModal);
+sectionColorModalCloseBtn?.addEventListener("click", closeSectionColorModal);
+
+// Bearbeiten: Login, Auswahl & Modals
+copyAppsScriptBtn?.addEventListener("click", async () => {
+  try {
+    const ok = await copyTextToClipboard(APPS_SCRIPT_CODE);
+    showCopyFeedback(ok ? "Kopiert!" : "Kopieren fehlgeschlagen", !ok);
+  } catch (_) {
+    showCopyFeedback("Kopieren fehlgeschlagen", true);
+  }
+});
+
+penLoginFormEl?.addEventListener("submit", handlePenLogin);
+penLogoutBtn?.addEventListener("click", () => {
+  isPenAuthenticated = false;
+  savePenAuthState(false);
+  resetPenEditorView("");
+  syncPenViewState();
+});
+
+penSongPickerBtn?.addEventListener("click", openPenSongModal);
+penSongModalBackdropEl?.addEventListener("click", closePenSongModal);
+penSongModalCloseBtn?.addEventListener("click", closePenSongModal);
+penSongModalSearchEl?.addEventListener("input", (e) => renderPenSongModalList(e.target.value));
+
+newSongBtn?.addEventListener("click", openNewSongMode);
+createSongDraftBtn?.addEventListener("click", createNewSongDraft);
+newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
+newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
+
+// Import-Modals
+importSongBtn?.addEventListener("click", openImportSourceModal);
+importSourceModalBackdropEl?.addEventListener("click", closeImportSourceModal);
+importSourceModalCloseBtn?.addEventListener("click", closeImportSourceModal);
+
+importPropresenterBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  propresenterFileInputEl?.click();
+});
+propresenterFileInputEl?.addEventListener("change", handlePropresenterFileSelected);
+
+importTextBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  openTextImportModal();
+});
+textImportModalCloseBtn?.addEventListener("click", closeTextImportModal);
+textImportModalBackdropEl?.addEventListener("click", closeTextImportModal);
+analyzeImportTextBtn?.addEventListener("click", handleAnalyzeImportText);
+
+importOpenLpBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  openlpFileInputEl?.click();
+});
+openlpFileInputEl?.addEventListener("change", handleOpenLpFileSelected);
+
+const importChordProBtn = document.getElementById("import-chordpro-btn");
+const importChordProFileInputEl = document.getElementById("import-chordpro-file-input");
+
+importChordProBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  importChordProFileInputEl?.click();
+});
+importChordProFileInputEl?.addEventListener("change", handleChordProFileSelected);
+
+// Abschnitts-Editor & Speichern
+sectionLabelInputEl?.addEventListener("input", (e) => {
+  const section = currentSections[selectedSectionIdx];
+  if (!section) return;
+  section.label = e.target.value;
+  updateSelectedChipLabelText();
+
+  const selectedChip = arrangementChipsEl?.querySelector(".arrangement-chip.is-selected");
+  if (selectedChip) {
+    const hlColor = getSectionHighlightColor(section.label);
+    selectedChip.classList.toggle("has-section-hl", Boolean(hlColor));
+    if (hlColor) {
+      selectedChip.dataset.color = hlColor;
+    } else {
+      delete selectedChip.dataset.color;
+    }
+  }
+});
+
+sectionBodyTextareaEl?.addEventListener("input", (e) => {
+  const section = currentSections[selectedSectionIdx];
+  if (section) section.body = e.target.value;
+});
+
+addSectionBtn?.addEventListener("click", handleAddNewSection);
+
+resetArrangementBtn?.addEventListener("click", () => {
+  if (!editingSong) return;
+  if (editingSong.isNew) {
+    createNewSongDraft();
+    return;
+  }
+  currentSections = parseSongSections(editingSong.lyrics);
+  currentOrderIndices = currentSections.map((_, idx) => idx);
+  selectedSectionIdx = currentOrderIndices[0] ?? 0;
+  renderArrangementChips();
+  setPenStatus("Auf aktuelle Sheet-Reihenfolge zurückgesetzt.");
+});
+
+deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
+cancelSheetEditBtn?.addEventListener("click", () => resetPenEditorView(""));
+saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
+
+// Escape schließt offene Popups
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (sectionColorModalEl && !sectionColorModalEl.classList.contains("hidden")) {
+    closeSectionColorModal();
+  } else if (textImportModalEl && !textImportModalEl.classList.contains("hidden")) {
+    closeTextImportModal();
+  } else if (importSourceModalEl && !importSourceModalEl.classList.contains("hidden")) {
+    closeImportSourceModal();
+  } else if (newSongModalEl && !newSongModalEl.classList.contains("hidden")) {
+    closeNewSongModal();
+  } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+    closePenSongModal();
+  }
+});
+
+// Akkord-Toolbar
+
+const toggleChordsBtn = document.getElementById("toggle-chords-btn");
+const transposeDownBtn = document.getElementById("transpose-down-btn");
+const transposeUpBtn = document.getElementById("transpose-up-btn");
+const transposeResetBtn = document.getElementById("transpose-reset-btn");
+
+function updateChordToolbarUi() {
+  const currentSongObj = activeSetlistSong || activeSong;
+  const toolbar = document.getElementById("chord-toolbar");
+  const controls = document.getElementById("transpose-controls");
+  const valueEl = document.getElementById("transpose-value");
+
+  if (!toolbar) return;
+  const hasChords = Boolean(currentSongObj && songHasChords(currentSongObj.lyrics));
+  toolbar.classList.toggle("hidden", !hasChords);
+
+  if (toggleChordsBtn) {
+    toggleChordsBtn.textContent = showChordsEnabled ? "Akkorde: An" : "Akkorde: Aus";
+    toggleChordsBtn.classList.toggle("is-active", showChordsEnabled);
+  }
+  if (controls) {
+    controls.classList.toggle("hidden", !showChordsEnabled);
+  }
+  if (valueEl) {
+    valueEl.textContent =
+      currentTransposeSteps > 0 ? `+${currentTransposeSteps}` : String(currentTransposeSteps);
+  }
+  if (transposeResetBtn) {
+    transposeResetBtn.classList.toggle("hidden", currentTransposeSteps === 0);
+  }
+}
+
+toggleChordsBtn?.addEventListener("click", () => {
+  showChordsEnabled = !showChordsEnabled;
+  saveShowChordsPref(showChordsEnabled);
+  updateChordToolbarUi();
+  refreshLiveHighlights();
+});
+
+transposeDownBtn?.addEventListener("click", () => {
+  currentTransposeSteps = currentTransposeSteps <= -11 ? 0 : currentTransposeSteps - 1;
+  updateChordToolbarUi();
+  refreshLiveHighlights();
+});
+
+transposeUpBtn?.addEventListener("click", () => {
+  currentTransposeSteps = currentTransposeSteps >= 11 ? 0 : currentTransposeSteps + 1;
+  updateChordToolbarUi();
+  refreshLiveHighlights();
+});
+
+transposeResetBtn?.addEventListener("click", () => {
+  currentTransposeSteps = 0;
+  updateChordToolbarUi();
+  refreshLiveHighlights();
+});
+
+// Auto-Sync
+function startAutoSync() {
+  if (autoSyncTimerId) {
+    window.clearInterval(autoSyncTimerId);
+  }
+  autoSyncTimerId = window.setInterval(() => {
+    const isEditingInPen =
+      pageViews["view-pen"]?.classList.contains("active") &&
+      isPenAuthenticated &&
+      (isCreatingNewSong || Boolean(editingSong));
+
+    if (!document.hidden && navigator.onLine && getSavedSheetId() && !isEditingInPen) {
+      loadSongs(true);
+    }
+  }, AUTO_SYNC_INTERVAL_MS);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && navigator.onLine && getSavedSheetId()) loadSongs(true);
+});
+
+window.addEventListener("focus", () => {
+  if (navigator.onLine && getSavedSheetId()) loadSongs(true);
+});
+
+window.addEventListener("online", () => {
+  if (getSavedSheetId()) loadSongs(true);
+});
+
+// Initialisierung
+renderSectionColorsSettings();
+syncPenViewState();
+startAutoSync();
+
+if (!getSavedSheetId()) {
+  navigateTo("view-settings");
+} else {
+  navigateTo("view-home");
+  loadSongs();
+}

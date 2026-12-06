@@ -609,6 +609,127 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 /* ==========================================================================
+   11. AKKORDE & TRANSPONIERER
+   ========================================================================== */
+.chord-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.chord-pill-btn {
+  padding: 0.52rem 1.15rem;
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chord-pill-btn:hover {
+  background-color: var(--bg-surface-subtle);
+}
+
+.chord-pill-btn:active {
+  transform: scale(0.96);
+}
+
+.chord-pill-btn.is-active {
+  background-color: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-pill);
+}
+
+.chord-pill-btn.is-active:hover {
+  background-color: var(--accent-dark-hover);
+  border-color: var(--accent-dark-hover);
+}
+
+.transpose-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.45rem;
+  box-shadow: var(--shadow-card);
+}
+
+.chord-step-btn,
+.chord-reset-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chord-step-btn svg,
+.chord-reset-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  display: block;
+}
+
+.chord-step-btn:hover,
+.chord-reset-btn:hover {
+  background-color: var(--border-subtle);
+}
+
+.chord-step-btn:active,
+.chord-reset-btn:active {
+  transform: scale(0.94);
+}
+
+.transpose-value {
+  min-width: 2.2rem;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.lyrics.has-chords {
+  line-height: 2.35;
+}
+
+.chord-token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  vertical-align: bottom;
+}
+
+.chord-label {
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-secondary);
+  padding-right: 0.25em;
+  user-select: none;
+}
+
+/* ==========================================================================
    7. ANSICHT: BEARBEITEN (ANLEITUNG, AUSWAHL, POPUPS & ABSCHNITTE)
    ========================================================================== */
 
@@ -750,6 +871,8 @@ input[type="search"]::-webkit-search-results-decoration {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
 
 /* 7.4 Modale Popups (Liedauswahl, Neues Lied, Import, Farbauswahl) */
 .song-picker-modal {

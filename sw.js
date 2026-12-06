@@ -1,12 +1,18 @@
-const APP_CACHE_NAME = "liedermappe-pwa-v5-0"; // Bei jedem Code-Update hochzählen (v3, v4, ...)
+const APP_CACHE_NAME = "liedermappe-pwa-v5-2"; // Bei jedem Code-Update hochzählen (v3, v4, ...)
 const SHEET_CACHE_NAME = "liedermappe-sheet-cache-v1";
 
 const ASSETS = [
-  "/Liedermappe/",
-  "/Liedermappe/index.html",
-  "/Liedermappe/style.css",
-  "/Liedermappe/script.js",
-  "/Liedermappe/manifest.json"
+  "./",
+  "./index.html",
+  "./style.css",
+  "./manifest.json",
+  "./js/config.js",
+  "./js/storage.js",
+  "./js/chords.js",
+  "./js/ui.js",
+  "./js/import.js",
+  "./js/editor.js",
+  "./js/main.js"
 ];
 
 self.addEventListener("install", (event) => {
