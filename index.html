@@ -63,6 +63,7 @@
           <div id="pen-song-select-card" class="page-card">
             <h2>Lied auswählen</h2>
             <div class="pen-field-group pen-picker-actions">
+              <!-- Lied auswählen -->
               <button id="pen-song-picker-btn" class="pen-full-btn pen-picker-trigger" type="button">
                 <span id="pen-song-picker-icon" class="pen-btn-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -72,6 +73,7 @@
                 </span>
                 <span id="pen-song-picker-label">Lied wählen</span>
               </button>
+              <!-- Neues Lied erstellen -->
               <button id="new-song-btn" class="pen-full-btn" type="button">
                 <span class="pen-btn-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -80,6 +82,17 @@
                   </svg>
                 </span>
                 <span>Neues Lied</span>
+              </button>
+              <!-- Neues Lied Importieren -->
+              <button id="import-song-btn" class="pen-full-btn" type="button">
+                <span class="pen-btn-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                </span>
+                <span>Importieren</span>
               </button>
             </div>
             <p id="pen-status" class="pen-status hidden"></p>
@@ -357,6 +370,38 @@
       <p id="new-song-modal-error" class="error-text hidden">Bitte zuerst einen Liedtitel eingeben.</p>
       <div class="settings-actions">
         <button id="create-song-draft-btn" type="button">Abschnitte starten</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- Versteckter Datei-Input für ProPresenter (.pro / .pro6) -->
+  <input
+    id="propresenter-file-input"
+    type="file"
+    accept=".pro,.pro6,application/octet-stream,text/xml"
+    class="hidden"
+  />
+
+  <!-- Popup zur Auswahl der Importquelle -->
+  <div id="import-source-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-source-modal-title">
+    <div id="import-source-modal-backdrop" class="song-picker-backdrop"></div>
+    <div class="song-picker-dialog">
+      <div class="song-picker-header">
+        <h2 id="import-source-modal-title">Importieren</h2>
+        <button id="import-source-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="song-picker-list">
+        <button id="import-propresenter-btn" class="song-picker-item" type="button">
+          ProPresenter
+        </button>
+        <button id="import-more-placeholder-btn" class="song-picker-item is-disabled-option" type="button" disabled>
+          Weitere Quelle (bald verfügbar)
+        </button>
       </div>
     </div>
   </div>

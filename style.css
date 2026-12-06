@@ -924,6 +924,11 @@ body {
   color: var(--text-secondary);
 }
 
+.song-picker-item.is-disabled-option {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* 7.5 Abschnitts-Reihenfolge (Chips) & Text-Editor */
 .field-hint {
   margin: 0.1rem 0 0 0;

@@ -200,6 +200,14 @@ const newSongTitleInputEl = document.getElementById("new-song-title-input");
 const createSongDraftBtn = document.getElementById("create-song-draft-btn");
 const editorSaveStatusEl = document.getElementById("editor-save-status");
 
+// Import-Popup & ProPresenter-Datei-Import
+const importSongBtn = document.getElementById("import-song-btn");
+const importSourceModalEl = document.getElementById("import-source-modal");
+const importSourceModalBackdropEl = document.getElementById("import-source-modal-backdrop");
+const importSourceModalCloseBtn = document.getElementById("import-source-modal-close");
+const importPropresenterBtn = document.getElementById("import-propresenter-btn");
+const propresenterFileInputEl = document.getElementById("propresenter-file-input");
+
 const editingSongTitleEl = document.getElementById("editing-song-title");
 const arrangementBarEl = document.getElementById("arrangement-bar");
 const arrangementChipsEl = document.getElementById("arrangement-chips");
@@ -1342,6 +1350,476 @@ function setPenStatus(message, isError = false) {
   });
 }
 
+// ==========================================================================
+// IMPORT-POPUP & PROPRESENTER-PARSER (.pro / .pro6)
+// ==========================================================================
+
+function openImportSourceModal() {
+  importSourceModalEl?.classList.remove("hidden");
+}
+
+function closeImportSourceModal() {
+  importSourceModalEl?.classList.add("hidden");
+}
+
+function normalizeProLabel(rawLabel, fallbackIndex = 0) {
+  const clean = String(rawLabel || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!clean) {
+    return `Teil ${fallbackIndex + 1}`;
+  }
+
+  const lower = clean.toLowerCase();
+
+  const verseMatch = lower.match(/^(?:verse|vers|strophe)\s*(.*)$/i);
+  if (verseMatch) {
+    const suffix = (verseMatch[1] || "").trim();
+    return suffix ? `Vers ${suffix}` : "Vers";
+  }
+
+  const chorusMatch = lower.match(/^(?:chorus|refrain)\s*(.*)$/i);
+  if (chorusMatch) {
+    const suffix = (chorusMatch[1] || "").trim();
+    return suffix ? `Chorus ${suffix}` : "Chorus";
+  }
+
+  const preChorusMatch = lower.match(/^pre-?chorus\s*(.*)$/i);
+  if (preChorusMatch) {
+    const suffix = (preChorusMatch[1] || "").trim();
+    return suffix ? `Pre-Chorus ${suffix}` : "Pre-Chorus";
+  }
+
+  const bridgeMatch = lower.match(/^bridge\s*(.*)$/i);
+  if (bridgeMatch) {
+    const suffix = (bridgeMatch[1] || "").trim();
+    return suffix ? `Bridge ${suffix}` : "Bridge";
+  }
+
+  const introMatch = lower.match(/^intro\s*(.*)$/i);
+  if (introMatch) {
+    const suffix = (introMatch[1] || "").trim();
+    return suffix ? `Intro ${suffix}` : "Intro";
+  }
+
+  const outroMatch = lower.match(/^outro\s*(.*)$/i);
+  if (outroMatch) {
+    const suffix = (outroMatch[1] || "").trim();
+    return suffix ? `Outro ${suffix}` : "Outro";
+  }
+
+  const interludeMatch = lower.match(/^interlude\s*(.*)$/i);
+  if (interludeMatch) {
+    const suffix = (interludeMatch[1] || "").trim();
+    return suffix ? `Interlude ${suffix}` : "Interlude";
+  }
+
+  const tagMatch = lower.match(/^(?:tag|coda)\s*(.*)$/i);
+  if (tagMatch) {
+    const suffix = (tagMatch[1] || "").trim();
+    return `${clean.charAt(0).toUpperCase()}${clean.slice(1)}`;
+  }
+
+  return clean;
+}
+
+function decodeRtfToText(rtfString) {
+  if (!rtfString || !rtfString.includes("\\rtf")) {
+    return String(rtfString || "").trim();
+  }
+
+  let text = String(rtfString)
+    .replace(/\\par[d]?\b/g, "\n")
+    .replace(/\\line\b/g, "\n")
+    .replace(/\\tab\b/g, " ")
+    .replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => {
+      try {
+        return decodeURIComponent(`%${hex}`);
+      } catch (_) {
+        return String.fromCharCode(parseInt(hex, 16));
+      }
+    })
+    .replace(/\\u(-?\d+)\??/g, (_, code) => {
+      const n = Number(code);
+      return Number.isFinite(n) ? String.fromCharCode(n < 0 ? n + 65536 : n) : "";
+    })
+    .replace(/\\[a-zA-Z]+-?\d*\s?/g, "")
+    .replace(/[{}]/g, "")
+    .replace(/\r\n/g, "\n");
+
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
+
+function decodeProRtfBlock(rtfRaw) {
+  if (!rtfRaw || !rtfRaw.includes("\\rtf")) {
+    return "";
+  }
+
+  let s = String(rtfRaw)
+    .replace(/\{\\fonttbl[\s\S]*?\}\s*/g, "")
+    .replace(/\{\\colortbl[\s\S]*?\}\s*/g, "")
+    .replace(/\{\\\*\\expandedcolortbl[\s\S]*?\}\s*/g, "")
+    .replace(/\{\\listtable[\s\S]*?\}\s*/g, "")
+    .replace(/\{\\\*\\listoverridetable[\s\S]*?\}\s*/g, "");
+
+  // RTF-Steuer-Sternchen (\* oder alleinstehende * vor Text/Steuerwörtern) entfernen
+  s = s.replace(/\\\*|\*(?=\s*(?:\\|[A-Za-zÄÖÜäöüß]))/g, " ");
+
+  // Absätze und Zeilenumbrüche in \n wandeln
+  s = s.replace(/\\par[d]?\b/g, "\n").replace(/\\line\b/g, "\n");
+
+  // RTF Unicode-Zeichen \uNNNN inkl. optionalem Fallback-Zeichen ('?' + Leerzeichen) sauber ersetzen
+  s = s.replace(/\\u(-?\d+)\s*\??(?=\s|$|[A-Za-zÄÖÜäöüß0-9.,!?;:'"()\-–—/&])/g, (_, numStr) => {
+    const code = Number(numStr);
+    if (!Number.isFinite(code)) return "";
+    return String.fromCharCode(code < 0 ? code + 65536 : code);
+  });
+
+  // Falls direkt nach \uNNNN? ohne Leerzeichen ein einzelnes Ersatzzeichen folgt
+  s = s.replace(/\\u(-?\d+)\?./g, (_, numStr) => {
+    const code = Number(numStr);
+    if (!Number.isFinite(code)) return "";
+    return String.fromCharCode(code < 0 ? code + 65536 : code);
+  });
+
+  // Hex-Escapes \'xx
+  s = s.replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => {
+    try {
+      return decodeURIComponent(`%${hex}`);
+    } catch (_) {
+      return String.fromCharCode(parseInt(hex, 16));
+    }
+  });
+
+  // Steuerwörter wie \pard, \qc, \fs100 usw. entfernen
+  s = s.replace(/\\[a-zA-Z]+-?\d*\s?/g, "");
+
+  // Übrige Backslashes und geschweifte Klammern bereinigen
+  s = s.replace(/[{}]/g, "").replace(/\\+/g, "");
+
+  const lines = s
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(/^\*+\s*/, "").replace(/\s+/g, " ").trim())
+    .filter((line) => {
+      if (!line || line === "*") return false;
+      if (/^(ArialMT|ArialR|HelveticaNeue|HelveticaNeueR|Regular|Text)$/i.test(line)) {
+        return false;
+      }
+      if (/^[\d\s|!\-`h@"+:()[\].,;]+$/.test(line) && !/[A-Za-zÄÖÜäöüß]{2,}/.test(line)) {
+        return false;
+      }
+      return true;
+    });
+
+  return lines.join("\n").trim();
+}
+
+function parsePro6XmlText(xmlText) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xmlText, "text/xml");
+  if (doc.querySelector("parsererror")) {
+    return null;
+  }
+
+  const groups = Array.from(doc.querySelectorAll("RVSlideGrouping"));
+  const slides = Array.from(doc.querySelectorAll("RVDisplaySlide"));
+
+  const slideTextByUuid = new Map();
+  slides.forEach((slide, idx) => {
+    const uuid = (slide.getAttribute("UUID") || slide.getAttribute("uuid") || `slide-${idx}`).trim();
+    const rtfNodes = Array.from(slide.querySelectorAll("NSString, RTFData, string"));
+    const parts = [];
+
+    rtfNodes.forEach((node) => {
+      const raw = (node.textContent || "").trim();
+      if (!raw) return;
+      const decoded = raw.includes("\\rtf") ? decodeRtfToText(raw) : raw;
+      if (decoded && !parts.includes(decoded)) {
+        parts.push(decoded);
+      }
+    });
+
+    slideTextByUuid.set(uuid, parts.join("\n").trim());
+  });
+
+  const sections = [];
+
+  if (groups.length > 0) {
+    groups.forEach((group, idx) => {
+      const rawName =
+        group.getAttribute("name") ||
+        group.getAttribute("label") ||
+        `Teil ${idx + 1}`;
+      const label = normalizeProLabel(rawName, idx);
+
+      const slideRefs = Array.from(group.querySelectorAll("RVSlideRef, slide"));
+      const bodyParts = [];
+
+      slideRefs.forEach((ref) => {
+        const id = (
+          ref.getAttribute("id") ||
+          ref.getAttribute("UUID") ||
+          ref.getAttribute("uuid") ||
+          ""
+        ).trim();
+        const text = slideTextByUuid.get(id);
+        if (text && !bodyParts.includes(text)) {
+          bodyParts.push(text);
+        }
+      });
+
+      const body = bodyParts.join("\n\n").trim();
+      if (body) {
+        sections.push({
+          id: sections.length,
+          label,
+          body,
+        });
+      }
+    });
+  }
+
+  if (sections.length === 0) {
+    const combinedText = Array.from(slideTextByUuid.values()).join("\n\n").trim();
+    return parseSongSections(combinedText);
+  }
+
+  return sections;
+}
+
+function extractBalancedRtfBlocks(rawString) {
+  const blocks = [];
+  let searchPos = 0;
+
+  while (searchPos < rawString.length) {
+    const startIdx = rawString.indexOf("{\\rtf", searchPos);
+    if (startIdx === -1) break;
+
+    let depth = 0;
+    let endIdx = -1;
+    let inEscape = false;
+
+    for (let i = startIdx; i < rawString.length; i++) {
+      const ch = rawString[i];
+      if (inEscape) {
+        inEscape = false;
+        continue;
+      }
+      if (ch === "\\") {
+        inEscape = true;
+        continue;
+      }
+      if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          endIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (endIdx !== -1) {
+      blocks.push(rawString.slice(startIdx, endIdx + 1));
+      searchPos = endIdx + 1;
+    } else {
+      searchPos = startIdx + 5;
+    }
+  }
+
+  return blocks;
+}
+
+function mergeDuplicateProSections(rawSections) {
+  const merged = [];
+  const indexByLabel = new Map();
+
+  for (const sec of rawSections) {
+    const cleanLabel = (sec.label || "").trim();
+    const cleanBody = (sec.body || "").trim();
+    if (!cleanBody) continue;
+
+    const key = cleanLabel.toLowerCase();
+    if (indexByLabel.has(key)) {
+      const existingIdx = indexByLabel.get(key);
+      const existing = merged[existingIdx];
+      const existingLines = existing.body.split("\n").map((l) => l.trim());
+      const newUniqueLines = cleanBody
+        .split("\n")
+        .map((l) => l.trim())
+        .filter((l) => l && !existingLines.includes(l));
+
+      if (newUniqueLines.length > 0) {
+        existing.body = `${existing.body}\n${newUniqueLines.join("\n")}`.trim();
+      }
+    } else {
+      indexByLabel.set(key, merged.length);
+      merged.push({
+        id: merged.length,
+        label: cleanLabel || `Vers ${merged.length + 1}`,
+        body: cleanBody,
+      });
+    }
+  }
+
+  return merged.map((sec, idx) => ({ ...sec, id: idx }));
+}
+
+function extractTextBlocksFromProBinary(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const decoder = new TextDecoder("latin1");
+  const rawString = decoder.decode(bytes);
+
+  const groupMatches = [];
+  const groupRegex =
+    /\b((?:Verse|Vers|Strophe|Pre-?Chorus|Chorus|Refrain|Bridge|Intro|Outro|Interlude|Tag|Coda|Part)(?:\s*[0-9A-Za-z_-]+)?)\b/gi;
+
+  let gMatch;
+  while ((gMatch = groupRegex.exec(rawString)) !== null) {
+    const rawGroupName = gMatch[1].trim();
+    const pos = gMatch.index;
+    const afterText = rawString.slice(pos + gMatch[0].length, pos + gMatch[0].length + 260);
+    const uuids =
+      afterText.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) || [];
+
+    if (uuids.length > 0) {
+      groupMatches.push({
+        label: normalizeProLabel(rawGroupName, groupMatches.length),
+        uuids,
+      });
+    }
+  }
+
+  const rawRtfList = extractBalancedRtfBlocks(rawString);
+  const rtfBlocks = [];
+
+  for (const rawRtf of rawRtfList) {
+    const decoded = decodeProRtfBlock(rawRtf);
+    if (decoded && decoded.length >= 3 && !rtfBlocks.includes(decoded)) {
+      rtfBlocks.push(decoded);
+    }
+  }
+
+  if (rtfBlocks.length === 0) {
+    return [];
+  }
+
+  if (groupMatches.length > 0) {
+    const sections = [];
+    const totalBlocks = rtfBlocks.length;
+    const groupCount = groupMatches.length;
+
+    let cursor = 0;
+    for (let i = 0; i < groupCount; i++) {
+      const remainingGroups = groupCount - i;
+      const remainingBlocks = totalBlocks - cursor;
+      const takeCount = Math.max(1, Math.round(remainingBlocks / remainingGroups));
+      const slice = rtfBlocks.slice(cursor, cursor + takeCount);
+      cursor += takeCount;
+
+      if (slice.length > 0) {
+        sections.push({
+          id: sections.length,
+          label: groupMatches[i].label,
+          body: slice.join("\n").trim(),
+        });
+      }
+    }
+
+    if (cursor < totalBlocks && sections.length > 0) {
+      const extra = rtfBlocks.slice(cursor).join("\n").trim();
+      if (extra) {
+        sections[sections.length - 1].body =
+          `${sections[sections.length - 1].body}\n${extra}`.trim();
+      }
+    }
+
+    return mergeDuplicateProSections(sections);
+  }
+
+  return mergeDuplicateProSections(
+    rtfBlocks.map((block, idx) => ({
+      id: idx,
+      label: `Vers ${idx + 1}`,
+      body: block,
+    }))
+  );
+}
+
+async function handlePropresenterFileSelected(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+
+  const baseTitle = file.name.replace(/\.(pro6|pro)$/i, "").trim() || "Importiertes Lied";
+  let parsedSections = [];
+
+  try {
+    if (/\.pro6$/i.test(file.name)) {
+      const xmlText = await file.text();
+      parsedSections = parsePro6XmlText(xmlText) || [];
+    } else {
+      const buffer = await file.arrayBuffer();
+      parsedSections = extractTextBlocksFromProBinary(buffer);
+    }
+  } catch (err) {
+    console.warn("ProPresenter-Import fehlgeschlagen:", err);
+  } finally {
+    propresenterFileInputEl.value = "";
+  }
+
+  if (!parsedSections.length) {
+    parsedSections = [
+      { id: 0, label: "Vers 1", body: "" },
+      { id: 1, label: "Chorus", body: "" },
+    ];
+    setPenStatus(
+      `Datei „${file.name}“ geladen – Text konnte nicht automatisch getrennt werden. Bitte Abschnitte prüfen.`,
+      true
+    );
+  } else {
+    setPenStatus(
+      `„${baseTitle}“ aus ProPresenter importiert (${parsedSections.length} Abschnitte). Prüfen und speichern.`
+    );
+  }
+
+  isCreatingNewSong = true;
+  editingSong = {
+    title: baseTitle,
+    lyrics: "",
+    isNew: true,
+  };
+  currentSections = parsedSections.map((sec, idx) => ({
+    id: idx,
+    label: sec.label,
+    body: sec.body,
+  }));
+  currentOrderIndices = currentSections.map((_, idx) => idx);
+  selectedSectionIdx = currentOrderIndices[0] ?? 0;
+
+  updatePenPickerLabel("");
+  closeNewSongModal();
+  syncPenSongSelectCardVisibility();
+  renderArrangementChips();
+}
+
+importSongBtn?.addEventListener("click", openImportSourceModal);
+importSourceModalBackdropEl?.addEventListener("click", closeImportSourceModal);
+importSourceModalCloseBtn?.addEventListener("click", closeImportSourceModal);
+
+importPropresenterBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  propresenterFileInputEl?.click();
+});
+
+propresenterFileInputEl?.addEventListener("change", handlePropresenterFileSelected);
 newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
 newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
 sectionColorModalBackdropEl?.addEventListener("click", closeSectionColorModal);
