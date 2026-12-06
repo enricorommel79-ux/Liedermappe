@@ -166,62 +166,82 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Akkord-Toolbar
-
-const toggleChordsBtn = document.getElementById("toggle-chords-btn");
-const transposeDownBtn = document.getElementById("transpose-down-btn");
-const transposeUpBtn = document.getElementById("transpose-up-btn");
-const transposeResetBtn = document.getElementById("transpose-reset-btn");
+// Akkord-Toolbar (Lieder & Setliste)
+const chordToolbars = [
+  {
+    toolbar: document.getElementById("chord-toolbar"),
+    toggleBtn: document.getElementById("toggle-chords-btn"),
+    controls: document.getElementById("transpose-controls"),
+    downBtn: document.getElementById("transpose-down-btn"),
+    valueEl: document.getElementById("transpose-value"),
+    upBtn: document.getElementById("transpose-up-btn"),
+    resetBtn: document.getElementById("transpose-reset-btn"),
+  },
+  {
+    toolbar: document.getElementById("setlist-chord-toolbar"),
+    toggleBtn: document.getElementById("setlist-toggle-chords-btn"),
+    controls: document.getElementById("setlist-transpose-controls"),
+    downBtn: document.getElementById("setlist-transpose-down-btn"),
+    valueEl: document.getElementById("setlist-transpose-value"),
+    upBtn: document.getElementById("setlist-transpose-up-btn"),
+    resetBtn: document.getElementById("setlist-transpose-reset-btn"),
+  },
+];
 
 function updateChordToolbarUi() {
-  const currentSongObj = activeSetlistSong || activeSong;
-  const toolbar = document.getElementById("chord-toolbar");
-  const controls = document.getElementById("transpose-controls");
-  const valueEl = document.getElementById("transpose-value");
-
-  if (!toolbar) return;
+  const isSetlistView = pageViews["view-setlist"]?.classList.contains("active");
+  const currentSongObj = isSetlistView ? activeSetlistSong : activeSong;
   const hasChords = Boolean(currentSongObj && songHasChords(currentSongObj.lyrics));
-  toolbar.classList.toggle("hidden", !hasChords);
+  const isOn = Boolean(showChordsEnabled);
+  const formattedSteps =
+    currentTransposeSteps > 0 ? `+${currentTransposeSteps}` : String(currentTransposeSteps);
 
-  if (toggleChordsBtn) {
-    toggleChordsBtn.textContent = showChordsEnabled ? "Akkorde: An" : "Akkorde: Aus";
-    toggleChordsBtn.classList.toggle("is-active", showChordsEnabled);
-  }
-  if (controls) {
-    controls.classList.toggle("hidden", !showChordsEnabled);
-  }
-  if (valueEl) {
-    valueEl.textContent =
-      currentTransposeSteps > 0 ? `+${currentTransposeSteps}` : String(currentTransposeSteps);
-  }
-  if (transposeResetBtn) {
-    transposeResetBtn.classList.toggle("hidden", currentTransposeSteps === 0);
-  }
+  chordToolbars.forEach(({ toolbar, toggleBtn, controls, valueEl, resetBtn }) => {
+    if (!toolbar) return;
+    toolbar.classList.toggle("hidden", !hasChords);
+
+    if (toggleBtn) {
+      toggleBtn.textContent = isOn ? "Akkorde: An" : "Akkorde: Aus";
+      toggleBtn.classList.toggle("is-active", isOn);
+    }
+    if (controls) {
+      controls.classList.toggle("hidden", !isOn);
+    }
+    if (valueEl) {
+      valueEl.textContent = formattedSteps;
+    }
+    if (resetBtn) {
+      resetBtn.classList.toggle("hidden", currentTransposeSteps === 0);
+    }
+  });
 }
 
-toggleChordsBtn?.addEventListener("click", () => {
-  showChordsEnabled = !showChordsEnabled;
-  saveShowChordsPref(showChordsEnabled);
-  updateChordToolbarUi();
-  refreshLiveHighlights();
-});
+chordToolbars.forEach(({ toggleBtn, downBtn, upBtn, resetBtn }) => {
+  toggleBtn?.addEventListener("click", () => {
+    showChordsEnabled = !showChordsEnabled;
+    saveShowChordsPref(showChordsEnabled);
+    updateChordToolbarUi();
+    refreshLiveHighlights();
+    toggleBtn.blur();
+  });
 
-transposeDownBtn?.addEventListener("click", () => {
-  currentTransposeSteps = currentTransposeSteps <= -11 ? 0 : currentTransposeSteps - 1;
-  updateChordToolbarUi();
-  refreshLiveHighlights();
-});
+  downBtn?.addEventListener("click", () => {
+    currentTransposeSteps = currentTransposeSteps <= -11 ? 0 : currentTransposeSteps - 1;
+    updateChordToolbarUi();
+    refreshLiveHighlights();
+  });
 
-transposeUpBtn?.addEventListener("click", () => {
-  currentTransposeSteps = currentTransposeSteps >= 11 ? 0 : currentTransposeSteps + 1;
-  updateChordToolbarUi();
-  refreshLiveHighlights();
-});
+  upBtn?.addEventListener("click", () => {
+    currentTransposeSteps = currentTransposeSteps >= 11 ? 0 : currentTransposeSteps + 1;
+    updateChordToolbarUi();
+    refreshLiveHighlights();
+  });
 
-transposeResetBtn?.addEventListener("click", () => {
-  currentTransposeSteps = 0;
-  updateChordToolbarUi();
-  refreshLiveHighlights();
+  resetBtn?.addEventListener("click", () => {
+    currentTransposeSteps = 0;
+    updateChordToolbarUi();
+    refreshLiveHighlights();
+  });
 });
 
 // Auto-Sync

@@ -620,6 +620,9 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .chord-pill-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  opacity: 1;
   padding: 0.52rem 1.15rem;
   font-family: var(--font-main);
   font-size: 0.88rem;
@@ -630,28 +633,32 @@ input[type="search"]::-webkit-search-results-decoration {
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  outline: none;
   transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.chord-pill-btn:hover {
-  background-color: var(--bg-surface-subtle);
+.chord-pill-btn:not(.is-active):hover,
+.chord-pill-btn:not(.is-active):focus,
+.chord-pill-btn:not(.is-active):focus-visible,
+.chord-pill-btn:not(.is-active):active {
+  background-color: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+  outline: none;
 }
 
-.chord-pill-btn:active {
-  transform: scale(0.96);
-}
-
-.chord-pill-btn.is-active {
+.chord-pill-btn.is-active,
+.chord-pill-btn.is-active:hover,
+.chord-pill-btn.is-active:focus,
+.chord-pill-btn.is-active:focus-visible,
+.chord-pill-btn.is-active:active {
+  opacity: 1;
   background-color: var(--accent-dark);
   border-color: var(--accent-dark);
   color: var(--text-inverse);
   box-shadow: var(--shadow-pill);
-}
-
-.chord-pill-btn.is-active:hover {
-  background-color: var(--accent-dark-hover);
-  border-color: var(--accent-dark-hover);
+  outline: none;
 }
 
 .transpose-controls {

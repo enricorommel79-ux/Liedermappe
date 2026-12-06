@@ -10,7 +10,7 @@ const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
-const APP_VERSION_NAME = "2.0.0";
+const APP_VERSION_NAME = "2.0.1";
 
 // Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
 // Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"
