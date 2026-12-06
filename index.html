@@ -397,11 +397,65 @@
       </div>
       <div class="song-picker-list">
         <button id="import-propresenter-btn" class="song-picker-item" type="button">
-          ProPresenter
+          <span class="import-item-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="13" rx="2" />
+              <path d="M8 21h8" />
+              <path d="M12 17v4" />
+            </svg>
+          </span>
+          <span>ProPresenter</span>
         </button>
-        <button id="import-more-placeholder-btn" class="song-picker-item is-disabled-option" type="button" disabled>
-          Weitere Quelle (bald verfügbar)
+
+        <button id="import-text-btn" class="song-picker-item" type="button">
+          <span class="import-item-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="13" y2="17" />
+            </svg>
+          </span>
+          <span>Text</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup für universellen Text-Import -->
+  <div id="text-import-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="text-import-modal-title">
+    <div id="text-import-modal-backdrop" class="song-picker-backdrop"></div>
+    <div class="song-picker-dialog">
+      <div class="song-picker-header">
+        <h2 id="text-import-modal-title">Text importieren</h2>
+        <button id="text-import-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="pen-field-group">
+        <label for="import-song-title-input" class="field-label">Liedtitel</label>
+        <input
+          id="import-song-title-input"
+          type="text"
+          placeholder="Titel eingeben (optional, falls erste Zeile)"
+          autocomplete="off"
+        />
+      </div>
+      <div class="pen-field-group">
+        <label for="import-raw-text-textarea" class="field-label">Liedtext einfügen</label>
+        <textarea
+          id="import-raw-text-textarea"
+          class="section-textarea"
+          rows="8"
+          placeholder="Liedtext hier einfügen (z. B. aus SongSelect)..."
+        ></textarea>
+      </div>
+      <p id="text-import-modal-error" class="error-text hidden">Bitte zuerst einen Liedtext einfügen.</p>
+      <div class="settings-actions">
+        <button id="analyze-import-text-btn" type="button">Text analysieren</button>
       </div>
     </div>
   </div>

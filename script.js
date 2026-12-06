@@ -1,3 +1,6 @@
+/* ==========================================================================
+   1. KONSTANTEN, KONFIGURATION & BEGRIFFS-ZUORDNUNGEN
+   ========================================================================== */
 const STORAGE_KEY_SHEET_ID = "liedermappe_sheet_id_v1";
 const STORAGE_KEY_SECTION_COLORS = "liedermappe_section_colors_v2";
 const STORAGE_KEY_WEBAPP_URL = "liedermappe_webapp_url_v1";
@@ -7,8 +10,63 @@ const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
+const APP_VERSION_NAME = "1.1.0-Beta";
 
-const APP_VERSION_NAME = "1.0.2-Beta";
+// Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
+// Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"
+const CUSTOM_SECTION_MAPPINGS = {
+  "verse": "Vers",
+  "vers": "Vers",
+  "strophe": "Vers",
+  "chorus": "Chorus",
+  "refrain": "Chorus",
+  "pre-chorus": "Pre-Chorus",
+  "prechorus": "Pre-Chorus",
+  "bridge": "Bridge",
+  "intro": "Intro",
+  "outro": "Outro",
+  "interlude": "Interlude",
+  "tag": "Tag",
+  "coda": "Coda",
+  "part": "Part",
+
+  // Hier eigene Begriffe ergänzen, z. B.:
+  // "zwischenspiel": "Interlude",
+  // "spontan": "Bridge",
+  // "ending": "Outro",
+};
+
+const COLOR_OPTIONS = [
+  { key: "c1", label: "Gelb" },
+  { key: "c2", label: "Mintgrün" },
+  { key: "c3", label: "Blau" },
+  { key: "c4", label: "Flieder" },
+  { key: "c5", label: "Rosa" },
+  { key: "c6", label: "Pfirsich" },
+  { key: "c7", label: "Rot" },
+  { key: "c8", label: "Türkis" },
+  { key: "c9", label: "Limette" },
+  { key: "c10", label: "Sand" },
+];
+
+const SECTION_TYPE_DEFS = [
+  { id: "verse", label: "Vers / Strophe", defaultColor: "c3", pattern: /^(?:vers|strophe)\b/i },
+  { id: "prechorus", label: "Pre-Chorus", defaultColor: "c7", pattern: /^pre-?chorus\b/i },
+  { id: "chorus", label: "Chorus / Refrain", defaultColor: "c7", pattern: /^(?:chorus|refrain)\b/i },
+  { id: "bridge", label: "Bridge", defaultColor: "c4", pattern: /^bridge\b/i },
+  { id: "intro", label: "Intro", defaultColor: "c2", pattern: /^intro\b/i },
+  { id: "outro", label: "Outro", defaultColor: "c8", pattern: /^outro\b/i },
+  { id: "interlude", label: "Interlude", defaultColor: "c9", pattern: /^interlude\b/i },
+  { id: "tag", label: "Tag / Coda", defaultColor: "c5", pattern: /^(?:tag|coda)\b/i },
+  { id: "part", label: "Part", defaultColor: "c1", pattern: /^part\b/i },
+];
+
+const VIEW_TITLES = {
+  "view-pen": "Bearbeiten",
+  "view-home": "Liedermappe",
+  "view-setlist": "Setliste",
+  "view-settings": "Einstellungen",
+};
 
 const APPS_SCRIPT_CODE = `function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -123,6 +181,9 @@ function jsonResponse(payload) {
   );
 }`;
 
+/* ==========================================================================
+   2. DOM-REFERENZEN & APP-ZUSTAND
+   ========================================================================== */
 const pageTitleEl = document.getElementById("page-title");
 const navButtons = Array.from(document.querySelectorAll(".nav-btn[data-target]"));
 const pageViews = {
@@ -130,13 +191,6 @@ const pageViews = {
   "view-home": document.getElementById("view-home"),
   "view-setlist": document.getElementById("view-setlist"),
   "view-settings": document.getElementById("view-settings"),
-};
-
-const VIEW_TITLES = {
-  "view-pen": "Bearbeiten",
-  "view-home": "Liedermappe",
-  "view-setlist": "Setliste",
-  "view-settings": "Einstellungen",
 };
 
 // Liederliste & Liedtext
@@ -158,7 +212,7 @@ const setlistShareSongBtn = document.getElementById("setlist-share-song-btn");
 const setlistSongTitleEl = document.getElementById("setlist-song-title");
 const setlistSongLyricsEl = document.getElementById("setlist-song-lyrics");
 
-// Einstellungen: Sheet-ID & Abschnitts-Farben
+// Einstellungen
 const sheetIdInputEl = document.getElementById("sheet-id-input");
 const saveSheetIdBtn = document.getElementById("save-sheet-id-btn");
 const modalErrorEl = document.getElementById("modal-error");
@@ -170,15 +224,13 @@ const sectionColorModalTitleEl = document.getElementById("section-color-modal-ti
 const sectionColorModalGridEl = document.getElementById("section-color-modal-grid");
 const toggleAllSectionHlBtn = document.getElementById("toggle-all-section-hl-btn");
 
-// Bearbeiten-Ansicht: Anleitung, Code-Kopie, Anmeldung, Neues Lied & Abschnitte
-
+// Bearbeiten: Login & Auswahl
 const penIntroCardEl = document.getElementById("pen-intro-card");
 const copyAppsScriptBtn = document.getElementById("copy-apps-script-btn");
 const copyAppsScriptFeedbackEl = document.getElementById("copy-apps-script-feedback");
 const penLoginFormEl = document.getElementById("pen-login-form");
 const penWebappUrlInputEl = document.getElementById("pen-webapp-url-input");
 const penLoginErrorEl = document.getElementById("pen-login-error");
-
 const penEditorAreaEl = document.getElementById("pen-editor-area");
 const penSongSelectCardEl = document.getElementById("pen-song-select-card");
 const newSongBtn = document.getElementById("new-song-btn");
@@ -192,6 +244,7 @@ const penSongModalSearchEl = document.getElementById("pen-song-modal-search");
 const penSongModalListEl = document.getElementById("pen-song-modal-list");
 const penStatusEl = document.getElementById("pen-status");
 
+// Bearbeiten: Neues Lied & Import-Popups
 const newSongModalEl = document.getElementById("new-song-modal");
 const newSongModalBackdropEl = document.getElementById("new-song-modal-backdrop");
 const newSongModalCloseBtn = document.getElementById("new-song-modal-close");
@@ -200,7 +253,6 @@ const newSongTitleInputEl = document.getElementById("new-song-title-input");
 const createSongDraftBtn = document.getElementById("create-song-draft-btn");
 const editorSaveStatusEl = document.getElementById("editor-save-status");
 
-// Import-Popup & ProPresenter-Datei-Import
 const importSongBtn = document.getElementById("import-song-btn");
 const importSourceModalEl = document.getElementById("import-source-modal");
 const importSourceModalBackdropEl = document.getElementById("import-source-modal-backdrop");
@@ -208,48 +260,29 @@ const importSourceModalCloseBtn = document.getElementById("import-source-modal-c
 const importPropresenterBtn = document.getElementById("import-propresenter-btn");
 const propresenterFileInputEl = document.getElementById("propresenter-file-input");
 
+const importTextBtn = document.getElementById("import-text-btn");
+const textImportModalEl = document.getElementById("text-import-modal");
+const textImportModalBackdropEl = document.getElementById("text-import-modal-backdrop");
+const textImportModalCloseBtn = document.getElementById("text-import-modal-close");
+const importSongTitleInputEl = document.getElementById("import-song-title-input");
+const importRawTextTextareaEl = document.getElementById("import-raw-text-textarea");
+const textImportModalErrorEl = document.getElementById("text-import-modal-error");
+const analyzeImportTextBtn = document.getElementById("analyze-import-text-btn");
+
+// Bearbeiten: Abschnitts-Editor & Aktionen
 const editingSongTitleEl = document.getElementById("editing-song-title");
 const arrangementBarEl = document.getElementById("arrangement-bar");
 const arrangementChipsEl = document.getElementById("arrangement-chips");
 const resetArrangementBtn = document.getElementById("reset-arrangement-btn");
 const addSectionBtn = document.getElementById("add-section-btn");
-
 const sectionEditorPanelEl = document.getElementById("section-editor-panel");
 const sectionLabelInputEl = document.getElementById("section-label-input");
 const sectionBodyTextareaEl = document.getElementById("section-body-textarea");
-
 const deleteSongBtn = document.getElementById("delete-song-btn");
 const cancelSheetEditBtn = document.getElementById("cancel-sheet-edit-btn");
 const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
 
-const SECTION_HEADING_REGEX =
-  /^(?:vers|strophe|pre-?chorus|chorus|refrain|bridge|intro|outro|interlude|tag|coda|part)\b.*$/i;
-
-const COLOR_OPTIONS = [
-  { key: "c1", label: "Gelb" },
-  { key: "c2", label: "Mintgrün" },
-  { key: "c3", label: "Blau" },
-  { key: "c4", label: "Flieder" },
-  { key: "c5", label: "Rosa" },
-  { key: "c6", label: "Pfirsich" },
-  { key: "c7", label: "Rot" },
-  { key: "c8", label: "Türkis" },
-  { key: "c9", label: "Limette" },
-  { key: "c10", label: "Sand" },
-];
-
-const SECTION_TYPE_DEFS = [
-  { id: "verse", label: "Vers / Strophe", defaultColor: "c3", pattern: /^(?:vers|strophe)\b/i },
-  { id: "prechorus", label: "Pre-Chorus", defaultColor: "c7", pattern: /^pre-?chorus\b/i },
-  { id: "chorus", label: "Chorus / Refrain", defaultColor: "c7", pattern: /^(?:chorus|refrain)\b/i },
-  { id: "bridge", label: "Bridge", defaultColor: "c4", pattern: /^bridge\b/i },
-  { id: "intro", label: "Intro", defaultColor: "c2", pattern: /^intro\b/i },
-  { id: "outro", label: "Outro", defaultColor: "c8", pattern: /^outro\b/i },
-  { id: "interlude", label: "Interlude", defaultColor: "c9", pattern: /^interlude\b/i },
-  { id: "tag", label: "Tag / Coda", defaultColor: "c5", pattern: /^(?:tag|coda)\b/i },
-  { id: "part", label: "Part", defaultColor: "c1", pattern: /^part\b/i },
-];
-
+// Laufzeit-Zustand
 let allSongs = [];
 let activeSong = null;
 let activeSetlistSong = null;
@@ -271,25 +304,19 @@ let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
 
 /* ==========================================================================
-   HILFSFUNKTIONEN & CACHE-SPEICHER
+   3. HILFSFUNKTIONEN, BEGRIFFE & SPEICHER
    ========================================================================== */
-
-function updateAppVersionLabel() {
+function initFooterLabels() {
   const versionEl = document.getElementById("app-version");
-  if (!versionEl) return;
-  versionEl.textContent = `Version ${APP_VERSION_NAME}`;
-}
+  if (versionEl) versionEl.textContent = `Version ${APP_VERSION_NAME}`;
 
-updateAppVersionLabel();
-
-   function updateAppCreditsYear() {
   const creditsEl = document.getElementById("app-credits");
-  if (!creditsEl) return;
-  const year = new Date().getFullYear();
-  creditsEl.textContent = `© ${year} Enrico Rommel · Erstellt für die Jugend Lintorf`;
+  if (creditsEl) {
+    creditsEl.textContent = `© ${new Date().getFullYear()} Enrico Rommel · Erstellt für die Jugend Lintorf`;
+  }
 }
 
-updateAppCreditsYear();
+initFooterLabels();
 
 function escapeHtml(text) {
   return String(text)
@@ -298,6 +325,44 @@ function escapeHtml(text) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function getKnownSectionKeywords() {
+  return Object.keys(CUSTOM_SECTION_MAPPINGS)
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+}
+
+function normalizeProLabel(rawLabel, fallbackIndex = 0) {
+  const clean = String(rawLabel || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!clean) {
+    return `Teil ${fallbackIndex + 1}`;
+  }
+
+  const keysPattern = getKnownSectionKeywords().map(escapeRegExp).join("|");
+  if (keysPattern) {
+    const regex = new RegExp(`^(?:${keysPattern})(?:\\s+(.+))?$`, "i");
+    const match = clean.match(regex);
+    if (match) {
+      const matchedKey = clean
+        .slice(0, clean.length - (match[1] ? match[1].length : 0))
+        .trim()
+        .toLowerCase();
+      const targetBase = CUSTOM_SECTION_MAPPINGS[matchedKey] || clean;
+      const suffix = (match[1] || "").trim();
+      return suffix ? `${targetBase} ${suffix}` : targetBase;
+    }
+  }
+
+  return clean;
 }
 
 function extractSheetId(rawValue) {
@@ -309,8 +374,7 @@ function extractSheetId(rawValue) {
 function getSavedSheetId() {
   try {
     return (localStorage.getItem(STORAGE_KEY_SHEET_ID) || "").trim();
-  } catch (err) {
-    console.warn("localStorage nicht verfügbar:", err);
+  } catch (_) {
     return "";
   }
 }
@@ -328,10 +392,12 @@ async function saveSheetIdToCache(sheetId) {
   if ("caches" in window) {
     try {
       const cache = await caches.open(CACHE_NAME);
-      const response = new Response(JSON.stringify({ sheetId: cleanId, savedAt: Date.now() }), {
-        headers: { "Content-Type": "application/json" },
-      });
-      await cache.put("/__liedermappe_sheet_id__", response);
+      await cache.put(
+        "/__liedermappe_sheet_id__",
+        new Response(JSON.stringify({ sheetId: cleanId, savedAt: Date.now() }), {
+          headers: { "Content-Type": "application/json" },
+        })
+      );
     } catch (err) {
       console.warn("Cache Storage nicht verfügbar:", err);
     }
@@ -361,144 +427,24 @@ function getSavedPenAuth() {
 }
 
 async function savePenAuthState(isAuthenticated) {
-  const value = isAuthenticated ? "1" : "0";
   try {
-    localStorage.setItem(STORAGE_KEY_PEN_AUTH, value);
+    localStorage.setItem(STORAGE_KEY_PEN_AUTH, isAuthenticated ? "1" : "0");
   } catch (err) {
-    console.warn("Konnte Anmeldestatus nicht in localStorage speichern:", err);
+    console.warn("Konnte Anmeldestatus nicht speichern:", err);
   }
 
   if ("caches" in window) {
     try {
       const cache = await caches.open(CACHE_NAME);
-      const response = new Response(
-        JSON.stringify({ authenticated: Boolean(isAuthenticated), savedAt: Date.now() }),
-        { headers: { "Content-Type": "application/json" } }
+      await cache.put(
+        PEN_AUTH_CACHE_KEY,
+        new Response(
+          JSON.stringify({ authenticated: Boolean(isAuthenticated), savedAt: Date.now() }),
+          { headers: { "Content-Type": "application/json" } }
+        )
       );
-      await cache.put(PEN_AUTH_CACHE_KEY, response);
-    } catch (err) {
-      console.warn("Cache Storage für Anmeldestatus fehlgeschlagen:", err);
-    }
+    } catch (_) {}
   }
-}
-
-function normalizeSetlistTitles(list) {
-  const seen = new Set();
-  const result = [];
-  (Array.isArray(list) ? list : []).forEach((item) => {
-    const clean = String(item || "").trim();
-    const key = clean.toLowerCase();
-    if (clean && !seen.has(key)) {
-      seen.add(key);
-      result.push(clean);
-    }
-  });
-  return result;
-}
-
-function isSongInSetlist(title) {
-  const key = String(title || "").trim().toLowerCase();
-  if (!key) return false;
-  return setlistTitles.some((t) => t.trim().toLowerCase() === key);
-}
-
-function parseSetlistRowValue(rawValue) {
-  return normalizeSetlistTitles(String(rawValue || "").split(","));
-}
-
-function loadSavedSetlist() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_SETLIST);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return normalizeSetlistTitles(parsed);
-  } catch (_) {
-    return [];
-  }
-}
-
-function saveSetlistLocal(titles) {
-  try {
-    localStorage.setItem(STORAGE_KEY_SETLIST, JSON.stringify(titles));
-  } catch (_) {}
-}
-
-function setSetlistStatus(message, isError = false) {
-  if (!setlistStatusEl) return;
-  setlistStatusEl.textContent = message || "";
-  setlistStatusEl.classList.toggle("is-error", isError);
-  setlistStatusEl.classList.toggle("hidden", !message);
-}
-
-/* ==========================================================================
-   ZENTRALE SETLISTEN-SYNCHRONISATION (STERNCHEN <-> KREUZ <-> SHEET D1)
-   ========================================================================== */
-async function syncSetlistChange(nextTitles, statusMessage = "") {
-  const cleaned = normalizeSetlistTitles(nextTitles);
-  const currentVersion = ++setlistSyncVersion;
-
-  setlistTitles = cleaned;
-  saveSetlistLocal(cleaned);
-
-  if (activeSetlistSong && !isSongInSetlist(activeSetlistSong.title)) {
-    resetSetlistSelection();
-    setlistSongTitleEl.textContent = "Wähle ein Lied aus";
-    setlistSongLyricsEl.textContent =
-      "Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.";
-    setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
-  }
-
-  renderSongButtons(songSearchEl ? songSearchEl.value : "");
-  renderSetlistView();
-  if (statusMessage) {
-    setSetlistStatus(statusMessage, false);
-  }
-
-  if (!isPenAuthenticated || !activeWebappUrl) {
-    return true;
-  }
-
-  try {
-    await fetch(activeWebappUrl, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "setlist",
-        titles: cleaned,
-      }),
-    });
-    return true;
-  } catch (err) {
-    if (currentVersion === setlistSyncVersion) {
-      console.warn("Setliste konnte nicht in D1 gespeichert werden:", err);
-      setSetlistStatus("Hinweis: Sheet-Sync in D1 fehlgeschlagen, lokal gespeichert.", true);
-    }
-    return false;
-  }
-}
-
-function toggleSongInSetlist(title) {
-  if (!isPenAuthenticated) return;
-  const cleanTitle = String(title || "").trim();
-  if (!cleanTitle) return;
-
-  const exists = isSongInSetlist(cleanTitle);
-  const nextTitles = exists
-    ? setlistTitles.filter((t) => t.trim().toLowerCase() !== cleanTitle.toLowerCase())
-    : [...setlistTitles, cleanTitle];
-
-  syncSetlistChange(nextTitles);
-}
-
-function removeSongFromSetlist(title) {
-  if (!isPenAuthenticated) return;
-  const cleanTitle = String(title || "").trim();
-  if (!cleanTitle) return;
-
-  const nextTitles = setlistTitles.filter(
-    (t) => t.trim().toLowerCase() !== cleanTitle.toLowerCase()
-  );
-syncSetlistChange(nextTitles, "");
 }
 
 function showCopyFeedback(message, isError = false) {
@@ -536,8 +482,201 @@ async function copyTextToClipboard(text) {
   }
 }
 
+async function shareSongText(song) {
+  if (!song || !song.title) return;
+
+  const title = String(song.title).trim();
+  const lyrics = String(song.lyrics || "").trim();
+  const sharePayloadText = lyrics ? `${title}\n\n${lyrics}` : title;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: sharePayloadText });
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  try {
+    if (await copyTextToClipboard(sharePayloadText)) {
+      window.alert("Liedtitel und Liedtext wurden in die Zwischenablage kopiert.");
+    }
+  } catch (err) {
+    console.warn("Teilen/Kopieren fehlgeschlagen:", err);
+  }
+}
+
+function setupClearableInputs() {
+  const fields = document.querySelectorAll(
+    'input[type="search"], input[type="text"], input[type="url"], textarea.section-textarea'
+  );
+
+  fields.forEach((field) => {
+    if (field.dataset.clearableInit === "1") return;
+    field.dataset.clearableInit = "1";
+
+    const isTextarea = field.tagName === "TEXTAREA";
+    const usesSubtleBg = field.id !== "song-search";
+
+    const wrap = document.createElement("div");
+    wrap.className = "clearable-input-wrap";
+    if (isTextarea) wrap.classList.add("is-textarea");
+    if (usesSubtleBg) wrap.classList.add("is-subtle-field");
+
+    field.parentNode.insertBefore(wrap, field);
+    wrap.appendChild(field);
+
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "input-clear-btn";
+    clearBtn.hidden = true;
+    clearBtn.setAttribute("aria-label", "Eingabe löschen");
+    clearBtn.title = "Eingabe löschen";
+    clearBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
+    `;
+
+    const syncVisibility = () => {
+      clearBtn.hidden = field.value.length === 0;
+    };
+
+    clearBtn.addEventListener("click", () => {
+      field.value = "";
+      syncVisibility();
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
+    });
+
+    field.addEventListener("input", syncVisibility);
+    field.addEventListener("change", syncVisibility);
+
+    wrap.appendChild(clearBtn);
+    syncVisibility();
+  });
+}
+
+setupClearableInputs();
+
 /* ==========================================================================
-   ABSCHNITTS-FARBEN (PRO ABSCHNITTSTYP: VERS BLAU, CHORUS ROT ETC.)
+   4. SETLISTEN-VERWALTUNG & SYNCHRONISATION
+   ========================================================================== */
+function normalizeSetlistTitles(list) {
+  const seen = new Set();
+  const result = [];
+  (Array.isArray(list) ? list : []).forEach((item) => {
+    const clean = String(item || "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      result.push(clean);
+    }
+  });
+  return result;
+}
+
+function isSongInSetlist(title) {
+  const key = String(title || "").trim().toLowerCase();
+  return Boolean(key) && setlistTitles.some((t) => t.trim().toLowerCase() === key);
+}
+
+function parseSetlistRowValue(rawValue) {
+  return normalizeSetlistTitles(String(rawValue || "").split(","));
+}
+
+function loadSavedSetlist() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_SETLIST);
+    return normalizeSetlistTitles(raw ? JSON.parse(raw) : []);
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveSetlistLocal(titles) {
+  try {
+    localStorage.setItem(STORAGE_KEY_SETLIST, JSON.stringify(titles));
+  } catch (_) {}
+}
+
+function setSetlistStatus(message, isError = false) {
+  if (!setlistStatusEl) return;
+  setlistStatusEl.textContent = message || "";
+  setlistStatusEl.classList.toggle("is-error", isError);
+  setlistStatusEl.classList.toggle("hidden", !message);
+}
+
+async function syncSetlistChange(nextTitles, statusMessage = "") {
+  const cleaned = normalizeSetlistTitles(nextTitles);
+  const currentVersion = ++setlistSyncVersion;
+
+  setlistTitles = cleaned;
+  saveSetlistLocal(cleaned);
+
+  if (activeSetlistSong && !isSongInSetlist(activeSetlistSong.title)) {
+    resetSetlistSelection();
+    setlistSongTitleEl.textContent = "Wähle ein Lied aus";
+    setlistSongLyricsEl.textContent =
+      "Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.";
+    setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
+  }
+
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+  renderSetlistView();
+  if (statusMessage) {
+    setSetlistStatus(statusMessage, false);
+  }
+
+  if (!isPenAuthenticated || !activeWebappUrl) {
+    return true;
+  }
+
+  try {
+    await fetch(activeWebappUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "setlist", titles: cleaned }),
+    });
+    return true;
+  } catch (err) {
+    if (currentVersion === setlistSyncVersion) {
+      console.warn("Setliste konnte nicht in D1 gespeichert werden:", err);
+      setSetlistStatus("Hinweis: Sheet-Sync in D1 fehlgeschlagen, lokal gespeichert.", true);
+    }
+    return false;
+  }
+}
+
+function toggleSongInSetlist(title) {
+  if (!isPenAuthenticated) return;
+  const cleanTitle = String(title || "").trim();
+  if (!cleanTitle) return;
+
+  const exists = isSongInSetlist(cleanTitle);
+  const nextTitles = exists
+    ? setlistTitles.filter((t) => t.trim().toLowerCase() !== cleanTitle.toLowerCase())
+    : [...setlistTitles, cleanTitle];
+
+  syncSetlistChange(nextTitles);
+}
+
+function removeSongFromSetlist(title) {
+  if (!isPenAuthenticated) return;
+  const cleanTitle = String(title || "").trim();
+  if (!cleanTitle) return;
+
+  const nextTitles = setlistTitles.filter(
+    (t) => t.trim().toLowerCase() !== cleanTitle.toLowerCase()
+  );
+  syncSetlistChange(nextTitles, "");
+}
+
+/* ==========================================================================
+   5. ABSCHNITTS-FARBEN & HERVORHEBUNG
    ========================================================================== */
 function buildDefaultSectionColorState() {
   const colors = {};
@@ -560,13 +699,12 @@ function loadSectionColorState() {
     SECTION_TYPE_DEFS.forEach((def) => {
       if (parsed.colors && typeof parsed.colors[def.id] === "string") {
         state.colors[def.id] = parsed.colors[def.id];
-      } else if (parsed.types && parsed.types[def.id] && typeof parsed.types[def.id].color === "string") {
+      } else if (parsed.types?.[def.id]?.color) {
         state.colors[def.id] = parsed.types[def.id].color;
       }
     });
     return state;
-  } catch (err) {
-    console.warn("Konnte Abschnitts-Farben nicht laden:", err);
+  } catch (_) {
     return defaults;
   }
 }
@@ -574,69 +712,44 @@ function loadSectionColorState() {
 function saveSectionColorState() {
   try {
     localStorage.setItem(STORAGE_KEY_SECTION_COLORS, JSON.stringify(sectionColorState));
-  } catch (err) {
-    console.warn("Konnte Abschnitts-Farben nicht speichern:", err);
-  }
+  } catch (_) {}
 }
 
 function getSectionTypeId(labelText) {
   const trimmed = String(labelText || "").trim();
-  for (const def of SECTION_TYPE_DEFS) {
-    if (def.pattern.test(trimmed)) {
-      return def.id;
-    }
-  }
-  return null;
+  const match = SECTION_TYPE_DEFS.find((def) => def.pattern.test(trimmed));
+  return match ? match.id : null;
 }
 
 function getSectionHighlightColor(labelText) {
   if (!sectionColorState.enabled) return null;
   const typeId = getSectionTypeId(labelText);
-  if (!typeId) return null;
-  return sectionColorState.colors[typeId] || null;
+  return typeId ? sectionColorState.colors[typeId] || null : null;
 }
 
 function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstLine = false) {
-  const trimmed = String(line || "").trim();
+  const trimmed = String(line || "")
+    .trim()
+    .replace(/[:\-–—]+$/, "")
+    .trim();
+
+  if (
+    !trimmed ||
+    trimmed.length > 40 ||
+    trimmed.endsWith(",") ||
+    trimmed.endsWith(".")
+  ) {
+    return false;
+  }
+
+  const keysPattern = getKnownSectionKeywords().map(escapeRegExp).join("|");
+  if (!keysPattern) return false;
+
+  const headingRegex = new RegExp(`^(?:${keysPattern})(?:\\s+.*)?$`, "i");
   return (
-    trimmed.length > 0 &&
-    trimmed.length <= 40 &&
-    !trimmed.endsWith(",") &&
-    !trimmed.endsWith(".") &&
-    SECTION_HEADING_REGEX.test(trimmed) &&
+    headingRegex.test(trimmed) &&
     (isFirstLine || prevLine.trim() === "" || nextLine.trim().length > 0)
   );
-}
-
-async function shareSongText(song) {
-  if (!song || !song.title) return;
-
-  const title = String(song.title).trim();
-  const lyrics = String(song.lyrics || "").trim();
-  const sharePayloadText = lyrics ? `${title}\n\n${lyrics}` : title;
-
-  if (navigator.share) {
-    try {
-      await navigator.share({
-        title: title,
-        text: sharePayloadText,
-      });
-      return;
-    } catch (err) {
-      if (err && err.name === "AbortError") {
-        return;
-      }
-    }
-  }
-
-  try {
-    const copied = await copyTextToClipboard(sharePayloadText);
-    if (copied) {
-      window.alert("Liedtitel und Liedtext wurden in die Zwischenablage kopiert.");
-    }
-  } catch (err) {
-    console.warn("Teilen/Kopieren fehlgeschlagen:", err);
-  }
 }
 
 function renderHighlightedLyricsInto(targetEl, lyricsText) {
@@ -652,15 +765,11 @@ function renderHighlightedLyricsInto(targetEl, lyricsText) {
     const nextLine = i < lines.length - 1 ? lines[i + 1] : "";
     const isHeading = isRecognizedSectionHeading(line, prevLine, nextLine, i === 0);
 
-    if (!isHeading) {
-      return escapeHtml(line);
-    }
+    if (!isHeading) return escapeHtml(line);
 
     const trimmed = line.trim();
     const color = getSectionHighlightColor(trimmed);
-    if (!color) {
-      return escapeHtml(line);
-    }
+    if (!color) return escapeHtml(line);
 
     const leadingSpace = (line.match(/^\s*/) || [""])[0];
     return `${leadingSpace}<mark class="word-hl" data-color="${color}">${escapeHtml(trimmed)}</mark>`;
@@ -776,23 +885,19 @@ function renderSectionColorsSettings() {
 }
 
 /* ==========================================================================
-   NAVIGATION & ANSICHTEN
+   6. NAVIGATION, SHEET-IMPORT & ANSICHTEN (LIEDERMAPPE / SETLISTE)
    ========================================================================== */
 function resetSongSelection() {
   activeSong = null;
   isClosingSong = false;
-  songListEl?.querySelectorAll(".song-btn").forEach((btn) => {
-    btn.classList.remove("active");
-  });
+  songListEl?.querySelectorAll(".song-btn").forEach((btn) => btn.classList.remove("active"));
   shareSongBtn?.classList.remove("hidden");
 }
 
 function resetSetlistSelection() {
   activeSetlistSong = null;
   isClosingSetlistSong = false;
-  setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => {
-    btn.classList.remove("active");
-  });
+  setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => btn.classList.remove("active"));
   shareSongBtn?.classList.remove("hidden");
 }
 
@@ -816,26 +921,17 @@ function navigateTo(viewId) {
 
   if (viewId === "view-home") {
     renderSongButtons(songSearchEl ? songSearchEl.value : "");
-  }
-
-  if (viewId === "view-setlist") {
+  } else if (viewId === "view-setlist") {
     renderSetlistView();
-  }
-
-  if (viewId === "view-settings") {
+  } else if (viewId === "view-settings") {
     modalErrorEl?.classList.add("hidden");
-    if (sheetIdInputEl) {
-      sheetIdInputEl.value = getSavedSheetId();
-    }
+    if (sheetIdInputEl) sheetIdInputEl.value = getSavedSheetId();
     renderSectionColorsSettings();
   }
 
   syncPenViewState();
 }
 
-/* ==========================================================================
-   SHEET LADEN, LIEDER & SETLISTE ANZEIGEN
-   ========================================================================== */
 function buildSheetCsvUrl(sheetId, gid = "") {
   const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId.trim())}/export?format=csv`;
   return gid.trim() ? `${base}&gid=${encodeURIComponent(gid.trim())}` : base;
@@ -930,9 +1026,7 @@ function openSetlistSong(song) {
 
 function closeMobileSong() {
   if (isClosingSong) return;
-
   resetSongSelection();
-
   if (!lyricsViewEl.classList.contains("open")) return;
 
   isClosingSong = true;
@@ -947,9 +1041,7 @@ function closeMobileSong() {
 
 function closeMobileSetlistSong() {
   if (isClosingSetlistSong || !setlistLyricsViewEl) return;
-
   resetSetlistSelection();
-
   if (!setlistLyricsViewEl.classList.contains("open")) return;
 
   isClosingSetlistSong = true;
@@ -963,8 +1055,7 @@ function closeMobileSetlistSong() {
 }
 
 function renderSetlistView() {
-  const listEl = document.getElementById("setlist-song-list");
-  if (!listEl) return;
+  if (!setlistSongListEl) return;
 
   const songMap = new Map(
     (Array.isArray(allSongs) ? allSongs : []).map((s) => [s.title.trim().toLowerCase(), s])
@@ -978,15 +1069,15 @@ function renderSetlistView() {
     })
     .filter(Boolean);
 
-  listEl.innerHTML = "";
+  setlistSongListEl.innerHTML = "";
 
- if (items.length === 0) {
-  listEl.textContent = "Keine Lieder vorhanden.";
-  listEl.style.textAlign = "center";
-  return;
-}
+  if (items.length === 0) {
+    setlistSongListEl.textContent = "Keine Lieder vorhanden.";
+    setlistSongListEl.style.textAlign = "center";
+    return;
+  }
 
-listEl.style.textAlign = "";
+  setlistSongListEl.style.textAlign = "";
 
   items.forEach((song) => {
     const btn = document.createElement("button");
@@ -1031,11 +1122,8 @@ listEl.style.textAlign = "";
       btn.appendChild(removeSpan);
     }
 
-    btn.addEventListener("click", () => {
-      openSetlistSong(song, btn);
-    });
-
-    listEl.appendChild(btn);
+    btn.addEventListener("click", () => openSetlistSong(song));
+    setlistSongListEl.appendChild(btn);
   });
 }
 
@@ -1121,8 +1209,7 @@ async function loadSongs(silent = false) {
   const baseCsvUrl = buildSheetCsvUrl(sheetId, SHEET_GID);
 
   try {
-    const url = `${baseCsvUrl}&t=${Date.now()}`;
-    const response = await fetch(url);
+    const response = await fetch(`${baseCsvUrl}&t=${Date.now()}`);
     if (!response.ok) {
       throw new Error(`HTTP-Fehler ${response.status}`);
     }
@@ -1135,20 +1222,15 @@ async function loadSongs(silent = false) {
     if ("caches" in window) {
       try {
         const cache = await caches.open(CACHE_NAME);
-        await cache.put(baseCsvUrl, new Response(csvText, {
-          headers: { "Content-Type": "text/csv; charset=utf-8" },
-        }));
-      } catch (err) {
-        console.warn("CSV-Cache fehlgeschlagen:", err);
-      }
+        await cache.put(
+          baseCsvUrl,
+          new Response(csvText, { headers: { "Content-Type": "text/csv; charset=utf-8" } })
+        );
+      } catch (_) {}
     }
 
     const rows = parseCSV(csvText);
-
-    const rawCellD1 =
-      rows.length >= 1 && Array.isArray(rows[0]) && rows[0].length > 3
-        ? rows[0][3]
-        : "";
+    const rawCellD1 = rows.length >= 1 && Array.isArray(rows[0]) && rows[0].length > 3 ? rows[0][3] : "";
     setlistTitles = parseSetlistRowValue(rawCellD1);
     saveSetlistLocal(setlistTitles);
 
@@ -1211,60 +1293,6 @@ async function loadSongs(silent = false) {
   }
 }
 
-function setupClearableInputs() {
-  const fields = document.querySelectorAll(
-    'input[type="search"], input[type="text"], input[type="url"], textarea.section-textarea'
-  );
-
-  fields.forEach((field) => {
-    if (field.dataset.clearableInit === "1") return;
-    field.dataset.clearableInit = "1";
-
-    const isTextarea = field.tagName === "TEXTAREA";
-    const usesSubtleBg = field.id !== "song-search";
-
-    const wrap = document.createElement("div");
-    wrap.className = "clearable-input-wrap";
-    if (isTextarea) wrap.classList.add("is-textarea");
-    if (usesSubtleBg) wrap.classList.add("is-subtle-field");
-
-    field.parentNode.insertBefore(wrap, field);
-    wrap.appendChild(field);
-
-    const clearBtn = document.createElement("button");
-    clearBtn.type = "button";
-    clearBtn.className = "input-clear-btn";
-    clearBtn.hidden = true;
-    clearBtn.setAttribute("aria-label", "Eingabe löschen");
-    clearBtn.title = "Eingabe löschen";
-    clearBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 6 6 18" />
-        <path d="m6 6 12 12" />
-      </svg>
-    `;
-
-    const syncVisibility = () => {
-      clearBtn.hidden = field.value.length === 0;
-    };
-
-    clearBtn.addEventListener("click", () => {
-      field.value = "";
-      syncVisibility();
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.focus();
-    });
-
-    field.addEventListener("input", syncVisibility);
-    field.addEventListener("change", syncVisibility);
-
-    wrap.appendChild(clearBtn);
-    syncVisibility();
-  });
-}
-
-setupClearableInputs();
-
 async function handleSaveSheetId() {
   const cleanId = extractSheetId(sheetIdInputEl?.value || "");
   if (!cleanId) {
@@ -1280,80 +1308,8 @@ async function handleSaveSheetId() {
 }
 
 /* ==========================================================================
-   BEARBEITEN-ANSICHT (LOGIN, NEUES LIED, NAMEN, TEXTE & REIHENFOLGE)
+   7. PROPRESENTER- & TEXT-IMPORT
    ========================================================================== */
-function syncPenSongSelectCardVisibility() {
-  if (!penSongSelectCardEl) return;
-  const isModalOpen = newSongModalEl && !newSongModalEl.classList.contains("hidden");
-  const isEditingActive =
-    isPenAuthenticated && !isModalOpen && (isCreatingNewSong || Boolean(editingSong));
-  penSongSelectCardEl.classList.toggle("hidden", isEditingActive);
-}
-
-   function setPenLoginError(message) {
-  if (!penLoginErrorEl) return;
-  penLoginErrorEl.textContent = message || "";
-  penLoginErrorEl.classList.toggle("hidden", !message);
-}
-
-function setPenStatus(message, isError = false) {
-  if (!penStatusEl) return;
-  penStatusEl.textContent = message;
-  penStatusEl.classList.toggle("is-error", isError);
-  penStatusEl.classList.toggle("hidden", !message);
-}
-
-function syncPenViewState() {
-  const isPenActiveView = pageViews["view-pen"]?.classList.contains("active");
-
-  if (penLogoutBtn) {
-    penLogoutBtn.classList.toggle("hidden", !(isPenActiveView && isPenAuthenticated));
-  }
-  if (penIntroCardEl) {
-    penIntroCardEl.classList.toggle("hidden", isPenAuthenticated);
-  }
-  if (penLoginFormEl) {
-    penLoginFormEl.classList.toggle("hidden", isPenAuthenticated);
-  }
-  if (penEditorAreaEl) {
-    penEditorAreaEl.classList.toggle("hidden", !isPenAuthenticated);
-  }
-  if (newSongModalEl && !isPenAuthenticated) {
-    newSongModalEl.classList.add("hidden");
-  }
-  if (penWebappUrlInputEl && !penWebappUrlInputEl.value) {
-    penWebappUrlInputEl.value = getSavedWebappUrl();
-  }
-  if (isPenAuthenticated) {
-    populatePenSongSelect();
-  }
-  renderSongButtons(songSearchEl ? songSearchEl.value : "");
-  renderSetlistView();
-  syncPenSongSelectCardVisibility();
-}
-
-function closeNewSongModal() {
-  newSongModalEl?.classList.add("hidden");
-  newSongModalErrorEl?.classList.add("hidden");
-  if (!editingSong) {
-    isCreatingNewSong = false;
-  }
-  syncPenSongSelectCardVisibility();
-}
-
-function setPenStatus(message, isError = false) {
-  [penStatusEl, editorSaveStatusEl].forEach((el) => {
-    if (!el) return;
-    el.textContent = message || "";
-    el.classList.toggle("is-error", Boolean(message && isError));
-    el.classList.toggle("hidden", !message);
-  });
-}
-
-// ==========================================================================
-// IMPORT-POPUP & PROPRESENTER-PARSER (.pro / .pro6)
-// ==========================================================================
-
 function openImportSourceModal() {
   importSourceModalEl?.classList.remove("hidden");
 }
@@ -1362,66 +1318,19 @@ function closeImportSourceModal() {
   importSourceModalEl?.classList.add("hidden");
 }
 
-function normalizeProLabel(rawLabel, fallbackIndex = 0) {
-  const clean = String(rawLabel || "")
-    .replace(/\s+/g, " ")
-    .trim();
+function openTextImportModal() {
+  textImportModalErrorEl?.classList.add("hidden");
+  if (importSongTitleInputEl) importSongTitleInputEl.value = "";
+  if (importRawTextTextareaEl) importRawTextTextareaEl.value = "";
+  textImportModalEl?.classList.remove("hidden");
+  window.setTimeout(() => {
+    importRawTextTextareaEl?.focus();
+  }, 30);
+}
 
-  if (!clean) {
-    return `Teil ${fallbackIndex + 1}`;
-  }
-
-  const lower = clean.toLowerCase();
-
-  const verseMatch = lower.match(/^(?:verse|vers|strophe)\s*(.*)$/i);
-  if (verseMatch) {
-    const suffix = (verseMatch[1] || "").trim();
-    return suffix ? `Vers ${suffix}` : "Vers";
-  }
-
-  const chorusMatch = lower.match(/^(?:chorus|refrain)\s*(.*)$/i);
-  if (chorusMatch) {
-    const suffix = (chorusMatch[1] || "").trim();
-    return suffix ? `Chorus ${suffix}` : "Chorus";
-  }
-
-  const preChorusMatch = lower.match(/^pre-?chorus\s*(.*)$/i);
-  if (preChorusMatch) {
-    const suffix = (preChorusMatch[1] || "").trim();
-    return suffix ? `Pre-Chorus ${suffix}` : "Pre-Chorus";
-  }
-
-  const bridgeMatch = lower.match(/^bridge\s*(.*)$/i);
-  if (bridgeMatch) {
-    const suffix = (bridgeMatch[1] || "").trim();
-    return suffix ? `Bridge ${suffix}` : "Bridge";
-  }
-
-  const introMatch = lower.match(/^intro\s*(.*)$/i);
-  if (introMatch) {
-    const suffix = (introMatch[1] || "").trim();
-    return suffix ? `Intro ${suffix}` : "Intro";
-  }
-
-  const outroMatch = lower.match(/^outro\s*(.*)$/i);
-  if (outroMatch) {
-    const suffix = (outroMatch[1] || "").trim();
-    return suffix ? `Outro ${suffix}` : "Outro";
-  }
-
-  const interludeMatch = lower.match(/^interlude\s*(.*)$/i);
-  if (interludeMatch) {
-    const suffix = (interludeMatch[1] || "").trim();
-    return suffix ? `Interlude ${suffix}` : "Interlude";
-  }
-
-  const tagMatch = lower.match(/^(?:tag|coda)\s*(.*)$/i);
-  if (tagMatch) {
-    const suffix = (tagMatch[1] || "").trim();
-    return `${clean.charAt(0).toUpperCase()}${clean.slice(1)}`;
-  }
-
-  return clean;
+function closeTextImportModal() {
+  textImportModalEl?.classList.add("hidden");
+  textImportModalErrorEl?.classList.add("hidden");
 }
 
 function decodeRtfToText(rtfString) {
@@ -1429,7 +1338,7 @@ function decodeRtfToText(rtfString) {
     return String(rtfString || "").trim();
   }
 
-  let text = String(rtfString)
+  const text = String(rtfString)
     .replace(/\\par[d]?\b/g, "\n")
     .replace(/\\line\b/g, "\n")
     .replace(/\\tab\b/g, " ")
@@ -1468,27 +1377,19 @@ function decodeProRtfBlock(rtfRaw) {
     .replace(/\{\\listtable[\s\S]*?\}\s*/g, "")
     .replace(/\{\\\*\\listoverridetable[\s\S]*?\}\s*/g, "");
 
-  // RTF-Steuer-Sternchen (\* oder alleinstehende * vor Text/Steuerwörtern) entfernen
   s = s.replace(/\\\*|\*(?=\s*(?:\\|[A-Za-zÄÖÜäöüß]))/g, " ");
-
-  // Absätze und Zeilenumbrüche in \n wandeln
   s = s.replace(/\\par[d]?\b/g, "\n").replace(/\\line\b/g, "\n");
 
-  // RTF Unicode-Zeichen \uNNNN inkl. optionalem Fallback-Zeichen ('?' + Leerzeichen) sauber ersetzen
   s = s.replace(/\\u(-?\d+)\s*\??(?=\s|$|[A-Za-zÄÖÜäöüß0-9.,!?;:'"()\-–—/&])/g, (_, numStr) => {
     const code = Number(numStr);
-    if (!Number.isFinite(code)) return "";
-    return String.fromCharCode(code < 0 ? code + 65536 : code);
+    return Number.isFinite(code) ? String.fromCharCode(code < 0 ? code + 65536 : code) : "";
   });
 
-  // Falls direkt nach \uNNNN? ohne Leerzeichen ein einzelnes Ersatzzeichen folgt
   s = s.replace(/\\u(-?\d+)\?./g, (_, numStr) => {
     const code = Number(numStr);
-    if (!Number.isFinite(code)) return "";
-    return String.fromCharCode(code < 0 ? code + 65536 : code);
+    return Number.isFinite(code) ? String.fromCharCode(code < 0 ? code + 65536 : code) : "";
   });
 
-  // Hex-Escapes \'xx
   s = s.replace(/\\'([0-9a-fA-F]{2})/g, (_, hex) => {
     try {
       return decodeURIComponent(`%${hex}`);
@@ -1497,10 +1398,7 @@ function decodeProRtfBlock(rtfRaw) {
     }
   });
 
-  // Steuerwörter wie \pard, \qc, \fs100 usw. entfernen
   s = s.replace(/\\[a-zA-Z]+-?\d*\s?/g, "");
-
-  // Übrige Backslashes und geschweifte Klammern bereinigen
   s = s.replace(/[{}]/g, "").replace(/\\+/g, "");
 
   const lines = s
@@ -1553,10 +1451,7 @@ function parsePro6XmlText(xmlText) {
 
   if (groups.length > 0) {
     groups.forEach((group, idx) => {
-      const rawName =
-        group.getAttribute("name") ||
-        group.getAttribute("label") ||
-        `Teil ${idx + 1}`;
+      const rawName = group.getAttribute("name") || group.getAttribute("label") || `Teil ${idx + 1}`;
       const label = normalizeProLabel(rawName, idx);
 
       const slideRefs = Array.from(group.querySelectorAll("RVSlideRef, slide"));
@@ -1577,11 +1472,7 @@ function parsePro6XmlText(xmlText) {
 
       const body = bodyParts.join("\n\n").trim();
       if (body) {
-        sections.push({
-          id: sections.length,
-          label,
-          body,
-        });
+        sections.push({ id: sections.length, label, body });
       }
     });
   }
@@ -1649,8 +1540,7 @@ function mergeDuplicateProSections(rawSections) {
 
     const key = cleanLabel.toLowerCase();
     if (indexByLabel.has(key)) {
-      const existingIdx = indexByLabel.get(key);
-      const existing = merged[existingIdx];
+      const existing = merged[indexByLabel.get(key)];
       const existingLines = existing.body.split("\n").map((l) => l.trim());
       const newUniqueLines = cleanBody
         .split("\n")
@@ -1678,10 +1568,10 @@ function extractTextBlocksFromProBinary(arrayBuffer) {
   const decoder = new TextDecoder("latin1");
   const rawString = decoder.decode(bytes);
 
-  const groupMatches = [];
-  const groupRegex =
-    /\b((?:Verse|Vers|Strophe|Pre-?Chorus|Chorus|Refrain|Bridge|Intro|Outro|Interlude|Tag|Coda|Part)(?:\s*[0-9A-Za-z_-]+)?)\b/gi;
+  const keysPattern = getKnownSectionKeywords().map(escapeRegExp).join("|");
+  const groupRegex = new RegExp(`\\b((?:${keysPattern})(?:\\s*[0-9A-Za-z_-]+)?)\\b`, "gi");
 
+  const groupMatches = [];
   let gMatch;
   while ((gMatch = groupRegex.exec(rawString)) !== null) {
     const rawGroupName = gMatch[1].trim();
@@ -1754,6 +1644,30 @@ function extractTextBlocksFromProBinary(arrayBuffer) {
   );
 }
 
+function startEditingImportedSong(title, sections, statusMessage, isError = false) {
+  isCreatingNewSong = true;
+  editingSong = {
+    title,
+    lyrics: "",
+    isNew: true,
+  };
+  currentSections = sections.map((sec, idx) => ({
+    id: idx,
+    label: normalizeProLabel(sec.label, idx),
+    body: sec.body,
+  }));
+  currentOrderIndices = currentSections.map((_, idx) => idx);
+  selectedSectionIdx = currentOrderIndices[0] ?? 0;
+
+  updatePenPickerLabel("");
+  closeTextImportModal();
+  closeImportSourceModal();
+  closeNewSongModal();
+  syncPenSongSelectCardVisibility();
+  renderArrangementChips();
+  setPenStatus(statusMessage, isError);
+}
+
 async function handlePropresenterFileSelected(event) {
   const file = event?.target?.files?.[0];
   if (!file) return;
@@ -1776,54 +1690,162 @@ async function handlePropresenterFileSelected(event) {
   }
 
   if (!parsedSections.length) {
-    parsedSections = [
-      { id: 0, label: "Vers 1", body: "" },
-      { id: 1, label: "Chorus", body: "" },
-    ];
-    setPenStatus(
+    startEditingImportedSong(
+      baseTitle,
+      [
+        { id: 0, label: "Vers 1", body: "" },
+        { id: 1, label: "Chorus", body: "" },
+      ],
       `Datei „${file.name}“ geladen – Text konnte nicht automatisch getrennt werden. Bitte Abschnitte prüfen.`,
       true
     );
-  } else {
-    setPenStatus(
-      `„${baseTitle}“ aus ProPresenter importiert (${parsedSections.length} Abschnitte). Prüfen und speichern.`
-    );
+    return;
   }
 
-  isCreatingNewSong = true;
-  editingSong = {
-    title: baseTitle,
-    lyrics: "",
-    isNew: true,
-  };
-  currentSections = parsedSections.map((sec, idx) => ({
-    id: idx,
-    label: sec.label,
-    body: sec.body,
-  }));
-  currentOrderIndices = currentSections.map((_, idx) => idx);
-  selectedSectionIdx = currentOrderIndices[0] ?? 0;
-
-  updatePenPickerLabel("");
-  closeNewSongModal();
-  syncPenSongSelectCardVisibility();
-  renderArrangementChips();
+  startEditingImportedSong(
+    baseTitle,
+    parsedSections,
+    `„${baseTitle}“ aus ProPresenter importiert (${parsedSections.length} Abschnitte). Prüfen und speichern.`
+  );
 }
 
-importSongBtn?.addEventListener("click", openImportSourceModal);
-importSourceModalBackdropEl?.addEventListener("click", closeImportSourceModal);
-importSourceModalCloseBtn?.addEventListener("click", closeImportSourceModal);
+function analyzeImportedSongText(rawText, explicitTitle = "") {
+  const normalized = String(rawText || "").replace(/\r\n/g, "\n").trim();
+  if (!normalized) {
+    return { title: explicitTitle.trim() || "Neues Lied", sections: [] };
+  }
 
-importPropresenterBtn?.addEventListener("click", () => {
-  closeImportSourceModal();
-  propresenterFileInputEl?.click();
-});
+  let title = explicitTitle.trim();
+  const lines = normalized.split("\n");
 
-propresenterFileInputEl?.addEventListener("change", handlePropresenterFileSelected);
-newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
-newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
-sectionColorModalBackdropEl?.addEventListener("click", closeSectionColorModal);
-sectionColorModalCloseBtn?.addEventListener("click", closeSectionColorModal);
+  const firstLine = (lines[0] || "").trim();
+  const secondLine = (lines[1] || "").trim();
+  if (
+    !title &&
+    firstLine &&
+    firstLine.length <= 65 &&
+    secondLine === "" &&
+    !isRecognizedSectionHeading(firstLine, "", lines[2] || "", true)
+  ) {
+    title = firstLine;
+    lines.splice(0, 2);
+  }
+
+  if (!title) {
+    title = "Importiertes Lied";
+  }
+
+  const bodyText = lines.join("\n").trim();
+  let sections = parseSongSections(bodyText).map((sec, idx) => ({
+    id: idx,
+    label: normalizeProLabel(sec.label, idx),
+    body: sec.body,
+  }));
+
+  if (sections.length === 0 && bodyText) {
+    const blocks = bodyText
+      .split(/\n\s*\n+/)
+      .map((b) => b.trim())
+      .filter(Boolean);
+
+    sections = blocks.map((block, idx) => ({
+      id: idx,
+      label: `Vers ${idx + 1}`,
+      body: block,
+    }));
+  }
+
+  return { title, sections };
+}
+
+function handleAnalyzeImportText() {
+  const rawText = (importRawTextTextareaEl?.value || "").trim();
+  const explicitTitle = (importSongTitleInputEl?.value || "").trim();
+
+  if (!rawText) {
+    textImportModalErrorEl?.classList.remove("hidden");
+    importRawTextTextareaEl?.focus();
+    return;
+  }
+
+  textImportModalErrorEl?.classList.add("hidden");
+  const { title, sections } = analyzeImportedSongText(rawText, explicitTitle);
+
+  if (!sections.length) {
+    textImportModalErrorEl?.classList.remove("hidden");
+    return;
+  }
+
+  startEditingImportedSong(
+    title,
+    sections,
+    `Text für „${title}“ analysiert (${sections.length} Abschnitte). Prüfen und speichern.`
+  );
+}
+
+/* ==========================================================================
+   8. BEARBEITEN-ANSICHT (EDITOR, ABSCHNITTE & SPEICHERN)
+   ========================================================================== */
+function syncPenSongSelectCardVisibility() {
+  if (!penSongSelectCardEl) return;
+  const isModalOpen = newSongModalEl && !newSongModalEl.classList.contains("hidden");
+  const isEditingActive =
+    isPenAuthenticated && !isModalOpen && (isCreatingNewSong || Boolean(editingSong));
+  penSongSelectCardEl.classList.toggle("hidden", isEditingActive);
+}
+
+function setPenLoginError(message) {
+  if (!penLoginErrorEl) return;
+  penLoginErrorEl.textContent = message || "";
+  penLoginErrorEl.classList.toggle("hidden", !message);
+}
+
+function setPenStatus(message, isError = false) {
+  [penStatusEl, editorSaveStatusEl].forEach((el) => {
+    if (!el) return;
+    el.textContent = message || "";
+    el.classList.toggle("is-error", Boolean(message && isError));
+    el.classList.toggle("hidden", !message);
+  });
+}
+
+function syncPenViewState() {
+  const isPenActiveView = pageViews["view-pen"]?.classList.contains("active");
+
+  if (penLogoutBtn) {
+    penLogoutBtn.classList.toggle("hidden", !(isPenActiveView && isPenAuthenticated));
+  }
+  if (penIntroCardEl) {
+    penIntroCardEl.classList.toggle("hidden", isPenAuthenticated);
+  }
+  if (penLoginFormEl) {
+    penLoginFormEl.classList.toggle("hidden", isPenAuthenticated);
+  }
+  if (penEditorAreaEl) {
+    penEditorAreaEl.classList.toggle("hidden", !isPenAuthenticated);
+  }
+  if (newSongModalEl && !isPenAuthenticated) {
+    newSongModalEl.classList.add("hidden");
+  }
+  if (penWebappUrlInputEl && !penWebappUrlInputEl.value) {
+    penWebappUrlInputEl.value = getSavedWebappUrl();
+  }
+  if (isPenAuthenticated) {
+    populatePenSongSelect();
+  }
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+  renderSetlistView();
+  syncPenSongSelectCardVisibility();
+}
+
+function closeNewSongModal() {
+  newSongModalEl?.classList.add("hidden");
+  newSongModalErrorEl?.classList.add("hidden");
+  if (!editingSong) {
+    isCreatingNewSong = false;
+  }
+  syncPenSongSelectCardVisibility();
+}
 
 function openNewSongMode() {
   isCreatingNewSong = true;
@@ -1869,9 +1891,7 @@ function renderPenSongModalList(filterQuery = "") {
   if (filtered.length === 0) {
     const emptyEl = document.createElement("p");
     emptyEl.className = "song-picker-empty";
-    emptyEl.textContent = normalized
-      ? "Kein passendes Lied gefunden."
-      : "Keine Lieder vorhanden.";
+    emptyEl.textContent = normalized ? "Kein passendes Lied gefunden." : "Keine Lieder vorhanden.";
     penSongModalListEl.appendChild(emptyEl);
     return;
   }
@@ -1896,9 +1916,7 @@ function renderPenSongModalList(filterQuery = "") {
 
 function openPenSongModal() {
   if (!penSongModalEl) return;
-  if (penSongModalSearchEl) {
-    penSongModalSearchEl.value = "";
-  }
+  if (penSongModalSearchEl) penSongModalSearchEl.value = "";
   renderPenSongModalList("");
   penSongModalEl.classList.remove("hidden");
   window.setTimeout(() => {
@@ -1945,16 +1963,14 @@ function parseSongSections(lyricsText) {
     const nextLine = (lines[i + 1] || "").trim();
     const prevLine = (lines[i - 1] || "").trim();
 
-    const looksLikeHeading = isRecognizedSectionHeading(line, prevLine, nextLine, i === 0);
-
-    if (looksLikeHeading) {
+    if (isRecognizedSectionHeading(line, prevLine, nextLine, i === 0)) {
       if (current) {
         current.body = current.bodyLines.join("\n").trim();
         sections.push(current);
       }
       current = {
         id: sections.length,
-        label: trimmed,
+        label: normalizeProLabel(trimmed.replace(/[:\-–—]+$/, "").trim(), sections.length),
         bodyLines: [],
         body: "",
       };
@@ -2226,9 +2242,7 @@ function resetPenEditorView(statusMessage = "") {
   closeNewSongModal();
   arrangementBarEl?.classList.add("hidden");
   sectionEditorPanelEl?.classList.add("hidden");
-  if (arrangementChipsEl) {
-    arrangementChipsEl.innerHTML = "";
-  }
+  if (arrangementChipsEl) arrangementChipsEl.innerHTML = "";
   setPenStatus(statusMessage);
   syncPenSongSelectCardVisibility();
 }
@@ -2253,10 +2267,7 @@ async function handleDeleteCurrentSong() {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "delete",
-          title: targetTitle,
-        }),
+        body: JSON.stringify({ action: "delete", title: targetTitle }),
       });
     } catch (err) {
       console.warn("Lösch-Request an Web-App fehlgeschlagen:", err);
@@ -2332,7 +2343,7 @@ async function handleSaveOrderToSheet() {
       renderHighlightedLyrics(arrangedLyrics);
     }
 
-   isCreatingNewSong = false;
+    isCreatingNewSong = false;
     closeNewSongModal();
     renderArrangementChips();
     setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");
@@ -2346,15 +2357,9 @@ async function handleSaveOrderToSheet() {
 }
 
 /* ==========================================================================
-   EVENT-LISTENER & START
+   9. EVENT-LISTENER & APP-START
    ========================================================================== */
-toggleAllSectionHlBtn?.addEventListener("click", () => {
-  sectionColorState.enabled = !sectionColorState.enabled;
-  saveSectionColorState();
-  renderSectionColorsSettings();
-  refreshLiveHighlights();
-});
-
+// Navigation & Liederliste
 navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.target;
@@ -2370,45 +2375,33 @@ navButtons.forEach((btn) => {
   });
 });
 
-if (saveSheetIdBtn) {
-  saveSheetIdBtn.addEventListener("click", handleSaveSheetId);
-}
+songSearchEl?.addEventListener("input", (e) => renderSongButtons(e.target.value));
+backBtn?.addEventListener("click", closeMobileSong);
+setlistBackBtn?.addEventListener("click", closeMobileSetlistSong);
+shareSongBtn?.addEventListener("click", () => shareSongText(activeSong));
+setlistShareSongBtn?.addEventListener("click", () => shareSongText(activeSetlistSong));
+reloadBtn?.addEventListener("click", () => loadSongs(false));
 
-if (sheetIdInputEl) {
-  sheetIdInputEl.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleSaveSheetId();
-    }
-  });
-}
-
-if (songSearchEl) {
-  songSearchEl.addEventListener("input", (event) => {
-    renderSongButtons(event.target.value);
-  });
-}
-
-if (backBtn) {
-  backBtn.addEventListener("click", closeMobileSong);
-}
-
-if (setlistBackBtn) {
-  setlistBackBtn.addEventListener("click", closeMobileSetlistSong);
-}
-
-shareSongBtn?.addEventListener("click", () => {
-  shareSongText(activeSong);
+// Einstellungen & Farben
+saveSheetIdBtn?.addEventListener("click", handleSaveSheetId);
+sheetIdInputEl?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleSaveSheetId();
+  }
 });
 
-setlistShareSongBtn?.addEventListener("click", () => {
-  shareSongText(activeSetlistSong);
+toggleAllSectionHlBtn?.addEventListener("click", () => {
+  sectionColorState.enabled = !sectionColorState.enabled;
+  saveSectionColorState();
+  renderSectionColorsSettings();
+  refreshLiveHighlights();
 });
 
-if (reloadBtn) {
-  reloadBtn.addEventListener("click", () => loadSongs(false));
-}
+sectionColorModalBackdropEl?.addEventListener("click", closeSectionColorModal);
+sectionColorModalCloseBtn?.addEventListener("click", closeSectionColorModal);
 
+// Bearbeiten: Login, Auswahl & Modals
 copyAppsScriptBtn?.addEventListener("click", async () => {
   try {
     const ok = await copyTextToClipboard(APPS_SCRIPT_CODE);
@@ -2419,11 +2412,6 @@ copyAppsScriptBtn?.addEventListener("click", async () => {
 });
 
 penLoginFormEl?.addEventListener("submit", handlePenLogin);
-
-newSongBtn?.addEventListener("click", openNewSongMode);
-
-createSongDraftBtn?.addEventListener("click", createNewSongDraft);
-
 penLogoutBtn?.addEventListener("click", () => {
   isPenAuthenticated = false;
   savePenAuthState(false);
@@ -2434,26 +2422,39 @@ penLogoutBtn?.addEventListener("click", () => {
 penSongPickerBtn?.addEventListener("click", openPenSongModal);
 penSongModalBackdropEl?.addEventListener("click", closePenSongModal);
 penSongModalCloseBtn?.addEventListener("click", closePenSongModal);
+penSongModalSearchEl?.addEventListener("input", (e) => renderPenSongModalList(e.target.value));
 
-penSongModalSearchEl?.addEventListener("input", (event) => {
-  renderPenSongModalList(event.target.value);
+newSongBtn?.addEventListener("click", openNewSongMode);
+createSongDraftBtn?.addEventListener("click", createNewSongDraft);
+newSongModalCloseBtn?.addEventListener("click", closeNewSongModal);
+newSongModalBackdropEl?.addEventListener("click", closeNewSongModal);
+
+// Import-Modals
+importSongBtn?.addEventListener("click", openImportSourceModal);
+importSourceModalBackdropEl?.addEventListener("click", closeImportSourceModal);
+importSourceModalCloseBtn?.addEventListener("click", closeImportSourceModal);
+
+importPropresenterBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  propresenterFileInputEl?.click();
 });
+propresenterFileInputEl?.addEventListener("change", handlePropresenterFileSelected);
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    if (sectionColorModalEl && !sectionColorModalEl.classList.contains("hidden")) {
-      closeSectionColorModal();
-    } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
-      closePenSongModal();
-    }
-  }
+importTextBtn?.addEventListener("click", () => {
+  closeImportSourceModal();
+  openTextImportModal();
 });
+textImportModalCloseBtn?.addEventListener("click", closeTextImportModal);
+textImportModalBackdropEl?.addEventListener("click", closeTextImportModal);
+analyzeImportTextBtn?.addEventListener("click", handleAnalyzeImportText);
 
-sectionLabelInputEl?.addEventListener("input", (event) => {
+// Abschnitts-Editor & Speichern
+sectionLabelInputEl?.addEventListener("input", (e) => {
   const section = currentSections[selectedSectionIdx];
   if (!section) return;
-  section.label = event.target.value;
+  section.label = e.target.value;
   updateSelectedChipLabelText();
+
   const selectedChip = arrangementChipsEl?.querySelector(".arrangement-chip.is-selected");
   if (selectedChip) {
     const hlColor = getSectionHighlightColor(section.label);
@@ -2466,10 +2467,9 @@ sectionLabelInputEl?.addEventListener("input", (event) => {
   }
 });
 
-sectionBodyTextareaEl?.addEventListener("input", (event) => {
+sectionBodyTextareaEl?.addEventListener("input", (e) => {
   const section = currentSections[selectedSectionIdx];
-  if (!section) return;
-  section.body = event.target.value;
+  if (section) section.body = e.target.value;
 });
 
 addSectionBtn?.addEventListener("click", handleAddNewSection);
@@ -2488,13 +2488,26 @@ resetArrangementBtn?.addEventListener("click", () => {
 });
 
 deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
-
-cancelSheetEditBtn?.addEventListener("click", () => {
-  resetPenEditorView("");
-});
-
+cancelSheetEditBtn?.addEventListener("click", () => resetPenEditorView(""));
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
 
+// Escape schließt offene Popups
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (sectionColorModalEl && !sectionColorModalEl.classList.contains("hidden")) {
+    closeSectionColorModal();
+  } else if (textImportModalEl && !textImportModalEl.classList.contains("hidden")) {
+    closeTextImportModal();
+  } else if (importSourceModalEl && !importSourceModalEl.classList.contains("hidden")) {
+    closeImportSourceModal();
+  } else if (newSongModalEl && !newSongModalEl.classList.contains("hidden")) {
+    closeNewSongModal();
+  } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+    closePenSongModal();
+  }
+});
+
+// Auto-Sync
 function startAutoSync() {
   if (autoSyncTimerId) {
     window.clearInterval(autoSyncTimerId);
@@ -2512,23 +2525,18 @@ function startAutoSync() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && navigator.onLine && getSavedSheetId()) {
-    loadSongs(true);
-  }
+  if (!document.hidden && navigator.onLine && getSavedSheetId()) loadSongs(true);
 });
 
 window.addEventListener("focus", () => {
-  if (navigator.onLine && getSavedSheetId()) {
-    loadSongs(true);
-  }
+  if (navigator.onLine && getSavedSheetId()) loadSongs(true);
 });
 
 window.addEventListener("online", () => {
-  if (getSavedSheetId()) {
-    loadSongs(true);
-  }
+  if (getSavedSheetId()) loadSongs(true);
 });
 
+// Initialisierung
 renderSectionColorsSettings();
 syncPenViewState();
 startAutoSync();
