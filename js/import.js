@@ -669,6 +669,7 @@ function mapChordProSectionDirective(rawDirective, fallbackIndex = 0) {
     "pre chorus": "Pre-Chorus",
     intro: "Intro",
     outro: "Outro",
+    instrumental: "Instrumental",
     interlude: "Interlude",
     tag: "Tag",
     coda: "Coda",
@@ -685,7 +686,7 @@ function isChordProEndDirective(directiveName) {
 function isChordProStartDirective(directiveName) {
   const clean = String(directiveName || "").trim().toLowerCase();
   if (/^(?:start_of_|s(?:v|c|b|p)$)/i.test(clean)) return true;
-  return /^(?:verse|chorus|bridge|pre-?chorus|intro|outro|interlude|tag|coda)\b/i.test(clean);
+  return /^(?:verse|chorus|bridge|pre-?chorus|intro|outro|instrumental|interlude|tag|coda)\b/i.test(clean);
 }
 
 function parseChordProText(rawText, fallbackTitle = "Importiertes Lied") {

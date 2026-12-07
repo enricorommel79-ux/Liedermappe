@@ -140,3 +140,23 @@ function cleanPlainLyricsText(rawText) {
     .join("\n")
     .replace(/^\n+|\n+$/g, "");
 }
+
+function filterChordOnlyLinesForPlainView(rawText) {
+  const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+
+  return lines
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return true; // normale Leerzeilen vorerst behalten
+      if (!songHasChords(trimmed)) return true; // normaler Liedtext bleibt immer drin
+
+      // Zeile hat Akkorde: prüfen, ob nach Entfernen aller [Akkorde] und Satz-/Trennzeichen noch Text übrig bleibt
+      const withoutChords = stripChordsFromText(trimmed)
+        .replace(/[\s\-–—•·|/,.:;]+/g, "")
+        .trim();
+
+      return withoutChords.length > 0;
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n");
+}

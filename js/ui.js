@@ -331,18 +331,48 @@ function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstL
 
 function renderHighlightedLyricsInto(targetEl, lyricsText) {
   const rawText = String(lyricsText || "");
-  const effectiveText = showChordsEnabled ? rawText : stripChordsFromText(rawText);
+  const preparedText = showChordsEnabled
+    ? rawText
+    : filterChordOnlyLinesForPlainView(rawText);
+  const effectiveText = showChordsEnabled
+    ? rawText
+    : stripChordsFromText(preparedText);
 
   if (targetEl) {
     targetEl.classList.toggle("has-chords", showChordsEnabled && songHasChords(rawText));
   }
 
   if (!sectionColorState.enabled && !showChordsEnabled) {
-    targetEl.textContent = effectiveText;
+    targetEl.textContent = cleanPlainLyricsText(effectiveText);
     return;
   }
 
-  const lines = effectiveText.replace(/\r\n/g, "\n").split("\n");
+  const rawLines = effectiveText.replace(/\r\n/g, "\n").split("\n");
+
+  const lines = showChordsEnabled
+    ? rawLines
+    : rawLines.filter((line, idx) => {
+        const prevLine = idx > 0 ? rawLines[idx - 1] : "";
+        const nextLine = idx < rawLines.length - 1 ? rawLines[idx + 1] : "";
+        if (!isRecognizedSectionHeading(line, prevLine, nextLine, idx === 0)) {
+          return true;
+        }
+
+        let nextContentLine = "";
+        for (let j = idx + 1; j < rawLines.length; j++) {
+          const candidate = rawLines[j].trim();
+          if (candidate) {
+            nextContentLine = candidate;
+            break;
+          }
+        }
+
+        if (!nextContentLine) return false;
+        const nextPrev = idx > 0 ? rawLines[idx - 1] : "";
+        const nextAfter = idx + 2 < rawLines.length ? rawLines[idx + 2] : "";
+        return !isRecognizedSectionHeading(nextContentLine, nextPrev, nextAfter, false);
+      });
+
   const htmlLines = lines.map((line, i) => {
     const prevLine = i > 0 ? lines[i - 1] : "";
     const nextLine = i < lines.length - 1 ? lines[i + 1] : "";

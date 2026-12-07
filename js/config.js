@@ -28,6 +28,8 @@ const CUSTOM_SECTION_MAPPINGS = {
   "ending": "Outro",
   "Ending": "Outro",
   "interlude": "Interlude",
+  "Instrumental": "Instrumental",
+  "instrumental": "Instrumental",
   "tag": "Tag",
   "coda": "Coda",
   "part": "Part",
@@ -61,6 +63,7 @@ const SECTION_TYPE_DEFS = [
   { id: "interlude", label: "Interlude", defaultColor: "c9", pattern: /^interlude\b/i },
   { id: "tag", label: "Tag / Coda", defaultColor: "c5", pattern: /^(?:tag|coda)\b/i },
   { id: "part", label: "Part", defaultColor: "c1", pattern: /^part\b/i },
+  { id: "instrumental", label: "Instrumental", defaultColor: "c10", pattern: /^(?:instrumental|Instrumental)\b/i }
 ];
 
 const VIEW_TITLES = {
