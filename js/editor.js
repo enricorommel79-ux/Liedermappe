@@ -157,16 +157,68 @@ function populatePenSongSelect() {
   }
 }
 
-function syncSectionText(section) {
+function syncSectionText(section, useChords = false) {
   if (!section) return "";
   const heading = (section.label || "").trim();
-  const body = (section.body || "").trim();
+  const rawBody = useChords
+    ? (section.chordBody ?? section.body ?? "")
+    : cleanPlainLyricsText(section.body ?? section.chordBody ?? "");
+  const body = String(rawBody).trim();
   if (heading && body) return `${heading}\n${body}`;
   return heading || body;
 }
 
-function parseSongSections(lyricsText) {
-  const lines = String(lyricsText || "").replace(/\r\n/g, "\n").split("\n");
+function buildArrangedLyricsTexts() {
+  if (!currentSections.length || !currentOrderIndices.length) {
+    const fallbackPlain = cleanPlainLyricsText(editingSong?.lyrics || "");
+    const fallbackChords = String(editingSong?.chordLyrics || "").trim();
+    return {
+      lyrics: fallbackPlain,
+      chordLyrics: fallbackChords,
+    };
+  }
+
+  const lyrics = currentOrderIndices
+    .map((idx) => syncSectionText(currentSections[idx], false))
+    .filter((t) => t.length > 0)
+    .join("\n\n");
+
+  const hasAnyChords = currentOrderIndices.some((idx) =>
+    songHasChords(currentSections[idx]?.chordBody || "")
+  );
+
+  const chordLyrics = hasAnyChords
+    ? currentOrderIndices
+        .map((idx) => syncSectionText(currentSections[idx], true))
+        .filter((t) => t.length > 0)
+        .join("\n\n")
+    : "";
+
+  return { lyrics, chordLyrics };
+}
+
+function parseSongSections(lyricsText, chordLyricsText = "") {
+  const plainSections = parseRawSections(lyricsText, false);
+  const chordSections = chordLyricsText ? parseRawSections(chordLyricsText, true) : [];
+
+  return plainSections.map((sec, idx) => {
+    const matchingChord = chordSections[idx];
+    const chordBody = matchingChord
+      ? matchingChord.body
+      : (songHasChords(sec.body) ? sec.body : "");
+    const cleanBody = cleanPlainLyricsText(sec.body);
+
+    return {
+      id: idx,
+      label: sec.label,
+      body: cleanBody,
+      chordBody,
+    };
+  });
+}
+
+function parseRawSections(rawText, keepChords) {
+  const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
   const sections = [];
   let current = null;
 
@@ -178,7 +230,8 @@ function parseSongSections(lyricsText) {
 
     if (isRecognizedSectionHeading(line, prevLine, nextLine, i === 0)) {
       if (current) {
-        current.body = current.bodyLines.join("\n").trim();
+        const joined = current.bodyLines.join("\n").trim();
+        current.body = keepChords ? joined : cleanPlainLyricsText(joined);
         sections.push(current);
       }
       current = {
@@ -200,11 +253,12 @@ function parseSongSections(lyricsText) {
   }
 
   if (current) {
-    current.body = current.bodyLines.join("\n").trim();
+    const joined = current.bodyLines.join("\n").trim();
+    current.body = keepChords ? joined : cleanPlainLyricsText(joined);
     sections.push(current);
   }
 
-  return sections.filter((s) => syncSectionText(s).length > 0);
+  return sections.filter((s) => (s.label || s.body).length > 0);
 }
 
 function buildArrangedLyricsText() {
@@ -397,7 +451,7 @@ function loadSongIntoPen(title) {
     return;
   }
 
-  currentSections = parseSongSections(song.lyrics);
+  currentSections = parseSongSections(song.lyrics, song.chordLyrics);
   currentOrderIndices = currentSections.map((_, idx) => idx);
   selectedSectionIdx = currentOrderIndices[0] ?? 0;
   renderArrangementChips();
@@ -521,29 +575,46 @@ async function handleSaveOrderToSheet() {
     return;
   }
 
-  const arrangedLyrics = buildArrangedLyricsText();
+  const { lyrics: arrangedLyrics, chordLyrics: arrangedChordLyrics } = buildArrangedLyricsTexts();
+
   if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = true;
   if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = true;
   if (deleteSongBtn) deleteSongBtn.disabled = true;
-  setPenStatus("Speichere Änderungen im Sheet...");
+  setPenStatus("In Sheet übertragen...");
 
   try {
-    await fetch(activeWebappUrl, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action: "save",
-        title: editingSong.title,
-        lyrics: arrangedLyrics,
+    await Promise.all([
+      fetch(activeWebappUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "save",
+          title: editingSong.title,
+          lyrics: arrangedLyrics,
+          chordLyrics: arrangedChordLyrics,
+        }),
       }),
-    });
+      new Promise((resolve) => window.setTimeout(resolve, 400)),
+    ]);
 
     editingSong.lyrics = arrangedLyrics;
+    editingSong.chordLyrics = arrangedChordLyrics;
     editingSong.isNew = false;
 
-    if (!allSongs.some((s) => s.title.toLowerCase() === editingSong.title.toLowerCase())) {
-      allSongs.push({ title: editingSong.title, lyrics: arrangedLyrics });
+    const existingSong = allSongs.find(
+      (s) => s.title.toLowerCase() === editingSong.title.toLowerCase()
+    );
+
+    if (existingSong) {
+      existingSong.lyrics = arrangedLyrics;
+      existingSong.chordLyrics = arrangedChordLyrics;
+    } else {
+      allSongs.push({
+        title: editingSong.title,
+        lyrics: arrangedLyrics,
+        chordLyrics: arrangedChordLyrics,
+      });
       allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
       renderSetlistView();
@@ -551,9 +622,21 @@ async function handleSaveOrderToSheet() {
       updatePenPickerLabel(editingSong.title);
     }
 
-    if (activeSong && activeSong.title === editingSong.title) {
+    if (activeSong && activeSong.title.toLowerCase() === editingSong.title.toLowerCase()) {
       activeSong.lyrics = arrangedLyrics;
-      renderHighlightedLyrics(arrangedLyrics);
+      activeSong.chordLyrics = arrangedChordLyrics;
+      updateChordToolbarUi?.();
+      renderHighlightedLyrics(getDisplayLyricsForSong(activeSong));
+    }
+
+    if (
+      activeSetlistSong &&
+      activeSetlistSong.title.toLowerCase() === editingSong.title.toLowerCase()
+    ) {
+      activeSetlistSong.lyrics = arrangedLyrics;
+      activeSetlistSong.chordLyrics = arrangedChordLyrics;
+      updateChordToolbarUi?.();
+      renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(activeSetlistSong));
     }
 
     isCreatingNewSong = false;

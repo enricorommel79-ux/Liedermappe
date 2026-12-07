@@ -340,12 +340,14 @@ function startEditingImportedSong(title, sections, statusMessage, isError = fals
   editingSong = {
     title,
     lyrics: "",
+    chordLyrics: "",
     isNew: true,
   };
   currentSections = sections.map((sec, idx) => ({
     id: idx,
     label: normalizeProLabel(sec.label, idx),
     body: sec.body,
+    chordBody: sec.chordBody ?? sec.body ?? "",
   }));
   currentOrderIndices = currentSections.map((_, idx) => idx);
   selectedSectionIdx = currentOrderIndices[0] ?? 0;
@@ -691,37 +693,38 @@ function parseChordProText(rawText, fallbackTitle = "Importiertes Lied") {
 
   let title = "";
   let currentLabel = "";
-  let currentLines = [];
+  let currentChordLines = [];
   const sections = [];
 
   const flushSection = () => {
-    const body = currentLines
+    const chordBody = currentChordLines
       .join("\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
 
-    if (body) {
+    const plainBody = cleanPlainLyricsText(chordBody);
+
+    if (chordBody || plainBody) {
       const label = currentLabel
         ? normalizeProLabel(currentLabel, sections.length)
         : `Vers ${sections.length + 1}`;
       sections.push({
         id: sections.length,
         label,
-        body,
+        body: plainBody,
+        chordBody,
       });
     }
-    currentLines = [];
+    currentChordLines = [];
   };
 
   for (const rawLine of lines) {
     const trimmed = rawLine.trim();
 
-    // Kommentarzeilen mit # ignorieren
     if (/^#/.test(trimmed)) {
       continue;
     }
 
-    // ChordPro-Direktiven wie {title: ...}, {soc}, {start_of_verse: Vers 1}, {eoc}, {comment: ...}
     const directiveMatch = trimmed.match(/^\{([^:}]+)(?::\s*(.*?))?\s*\}$/);
     if (directiveMatch) {
       const dirName = directiveMatch[1].trim().toLowerCase();
@@ -758,23 +761,23 @@ function parseChordProText(rawText, fallbackTitle = "Importiertes Lied") {
         continue;
       }
 
-      // Unbekannte Direktiven überspringen
       continue;
     }
 
-    // Leerzeile trennt Blöcke außerhalb eines benannten Abschnitts
     if (trimmed === "") {
-      if (!currentLabel && currentLines.length > 0) {
+      if (!currentLabel && currentChordLines.length > 0) {
         flushSection();
-      } else if (currentLines.length > 0 && currentLines[currentLines.length - 1] !== "") {
-        currentLines.push("");
+      } else if (
+        currentChordLines.length > 0 &&
+        currentChordLines[currentChordLines.length - 1] !== ""
+      ) {
+        currentChordLines.push("");
       }
       continue;
     }
 
-    // Prüfen, ob eine normale Zeile eine bekannte Abschnittsüberschrift ist
     if (
-      currentLines.length === 0 &&
+      currentChordLines.length === 0 &&
       isRecognizedSectionHeading(rawLine, "", "", sections.length === 0 && !currentLabel)
     ) {
       flushSection();
@@ -782,8 +785,7 @@ function parseChordProText(rawText, fallbackTitle = "Importiertes Lied") {
       continue;
     }
 
-    // Akkorde in [Akkord] bleiben erhalten, damit chords.js sie direkt rendern & transponieren kann
-    currentLines.push(rawLine.trimEnd());
+    currentChordLines.push(rawLine.trimEnd());
   }
 
   flushSection();
@@ -811,11 +813,33 @@ async function handleChordProFileSelected(event) {
       return;
     }
 
+    const preparedSections = parsed.sections.map((sec, idx) => {
+      const chordBody = String(sec.chordBody ?? sec.body ?? "").trim();
+      const plainBody = cleanPlainLyricsText(sec.body ?? chordBody);
+      return {
+        id: idx,
+        label: normalizeProLabel(sec.label, idx),
+        body: plainBody,
+        chordBody,
+      };
+    });
+
     startEditingImportedSong(
       parsed.title,
-      parsed.sections,
-      `„${parsed.title}“ aus ChordPro importiert (${parsed.sections.length} Abschnitte). Prüfen und speichern.`
+      preparedSections,
+      `„${parsed.title}“ aus ChordPro importiert (${preparedSections.length} Abschnitte). Prüfen und speichern.`
     );
+
+    if (editingSong) {
+      editingSong.chordLyrics = preparedSections
+        .map((s) =>
+          s.label && s.chordBody
+            ? `${s.label}\n${s.chordBody}`
+            : (s.chordBody || s.label || "").trim()
+        )
+        .filter(Boolean)
+        .join("\n\n");
+    }
   } catch (err) {
     console.warn("ChordPro-Import fehlgeschlagen:", err);
     setPenStatus("Fehler beim Lesen der ChordPro-Datei.", true);

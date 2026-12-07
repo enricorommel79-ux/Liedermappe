@@ -506,6 +506,28 @@ input[type="search"]::-webkit-search-results-decoration {
   transform: scale(0.88);
 }
 
+.song-chord-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.song-chord-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Falls im selben Button auch der Setlisten-Stern angezeigt wird, Abstand sauber halten */
+.song-btn .song-chord-icon + .song-star-icon {
+  margin-left: 6px;
+}
+
 /* Setlisten-Zeile & Entfernen-Button */
 .song-row {
   display: flex;

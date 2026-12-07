@@ -122,6 +122,26 @@ let copyFeedbackTimeoutId = null;
 let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
 
+function createChordBadgeElement() {
+  const chordBadge = document.createElement("span");
+  chordBadge.className = "song-chord-icon";
+  chordBadge.title = "Akkorde vorhanden";
+  chordBadge.setAttribute("aria-label", "Akkorde vorhanden");
+  chordBadge.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 18V5l12-2v13" />
+      <circle cx="6" cy="18" r="3" />
+      <circle cx="18" cy="16" r="3" />
+    </svg>
+  `;
+  return chordBadge;
+}
+
+function songHasAnyChords(song) {
+  if (!song) return false;
+  return Boolean(String(song.chordLyrics || "").trim() || songHasChords(song.lyrics));
+}
+
 // Setliste
 function normalizeSetlistTitles(list) {
   const seen = new Set();
@@ -348,16 +368,16 @@ function renderHighlightedLyricsInto(targetEl, lyricsText) {
 function renderHighlightedLyrics(lyricsText) {
   renderHighlightedLyricsInto(songLyricsEl, lyricsText);
   if (activeSetlistSong) {
-    renderHighlightedLyricsInto(setlistSongLyricsEl, activeSetlistSong.lyrics);
+    renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(activeSetlistSong));
   }
 }
 
 function refreshLiveHighlights() {
   if (activeSong) {
-    renderHighlightedLyricsInto(songLyricsEl, activeSong.lyrics);
+    renderHighlightedLyricsInto(songLyricsEl, getDisplayLyricsForSong(activeSong));
   }
   if (activeSetlistSong) {
-    renderHighlightedLyricsInto(setlistSongLyricsEl, activeSetlistSong.lyrics);
+    renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(activeSetlistSong));
   }
   if (editingSong && currentSections.length > 0) {
     renderArrangementChips();
@@ -548,7 +568,7 @@ function openSong(song) {
   currentTransposeSteps = 0;
   updateChordToolbarUi?.();
   songTitleEl.textContent = song.title;
-  renderHighlightedLyricsInto(songLyricsEl, song.lyrics);
+  renderHighlightedLyricsInto(songLyricsEl, getDisplayLyricsForSong(song));
   shareSongBtn?.classList.remove("hidden");
 
   songListEl.querySelectorAll(".song-btn").forEach((btn) => {
@@ -574,7 +594,7 @@ function openSetlistSong(song) {
   currentTransposeSteps = 0;
   updateChordToolbarUi?.();
   setlistSongTitleEl.textContent = song.title;
-  renderHighlightedLyricsInto(setlistSongLyricsEl, song.lyrics);
+  renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(song));
   setlistShareSongBtn?.classList.remove("hidden");
 
   setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => {
@@ -661,6 +681,10 @@ function renderSetlistView() {
     labelSpan.className = "song-btn-label";
     labelSpan.textContent = song.title;
     btn.appendChild(labelSpan);
+
+    if (songHasAnyChords(song)) {
+      btn.appendChild(createChordBadgeElement());
+    }
 
     if (isPenAuthenticated) {
       const removeSpan = document.createElement("span");
@@ -869,6 +893,10 @@ function renderSongButtons(filterQuery = "") {
     labelSpan.textContent = song.title;
     btn.appendChild(labelSpan);
 
+    if (songHasAnyChords(song)) {
+      btn.appendChild(createChordBadgeElement());
+    }
+
     btn.addEventListener("click", () => openSong(song));
 
     if (isPenAuthenticated) {
@@ -949,18 +977,24 @@ async function loadSongs(silent = false) {
     allSongs = rows
       .slice(1)
       .filter((row) => row[0] && row[0].trim() !== "")
-      .map((row) => ({
-        title: row[0].trim(),
-        lyrics: (row[1] || "Kein Liedtext vorhanden.").trim(),
-      }))
+      .map((row) => {
+        const plainCol = cleanPlainLyricsText(row[1] || "Kein Liedtext vorhanden.");
+        const chordCol = String(row[2] || "").trim();
+        return {
+          title: row[0].trim(),
+          lyrics: plainCol || "Kein Liedtext vorhanden.",
+          chordLyrics: chordCol,
+        };
+      })
       .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
 
     if (activeSong) {
       const updatedActive = allSongs.find((s) => s.title === activeSong.title);
       if (updatedActive) {
         activeSong = updatedActive;
+        updateChordToolbarUi?.();
         songTitleEl.textContent = updatedActive.title;
-        renderHighlightedLyricsInto(songLyricsEl, updatedActive.lyrics);
+        renderHighlightedLyricsInto(songLyricsEl, getDisplayLyricsForSong(updatedActive));
       } else {
         resetSongSelection();
         songTitleEl.textContent = "Wähle ein Lied aus";
@@ -979,8 +1013,12 @@ async function loadSongs(silent = false) {
 
       if (updatedSetlistSong) {
         activeSetlistSong = updatedSetlistSong;
+        updateChordToolbarUi?.();
         setlistSongTitleEl.textContent = updatedSetlistSong.title;
-        renderHighlightedLyricsInto(setlistSongLyricsEl, updatedSetlistSong.lyrics);
+        renderHighlightedLyricsInto(
+          setlistSongLyricsEl,
+          getDisplayLyricsForSong(updatedSetlistSong)
+        );
       } else {
         resetSetlistSelection();
         setlistSongTitleEl.textContent = "Wähle ein Lied aus";

@@ -111,3 +111,32 @@ function renderChordLineHtml(line, transposeSteps = 0) {
 
   return html;
 }
+
+function cleanPlainLyricsText(rawText) {
+  const withoutChords = stripChordsFromText(rawText).replace(/\r\n/g, "\n");
+
+  return withoutChords
+    .split("\n")
+    .map((line) => {
+      let cleaned = line
+        // Silbentrennungs-Bindestriche wie "Al - lein" oder "be - wegt" zusammenfügen
+        .replace(/([A-Za-zÄÖÜäöüß])\s*[-–—]+\s*([A-Za-zÄÖÜäöüß])/g, "$1$2")
+        // Führende Bindestriche / Trennzeichen am Zeilenanfang entfernen
+        .replace(/^\s*[-–—•·]+\s*/, "")
+        // Mehrere Leerzeichen/Tabs zu einem Leerzeichen zusammenfassen
+        .replace(/[ \t]{2,}/g, " ")
+        .trim();
+
+      cleaned = cleaned.replace(/^[-–—•·]+\s*/, "").trim();
+      return cleaned;
+    })
+    .reduce((acc, line) => {
+      const isEmpty = line === "";
+      const prevIsEmpty = acc.length > 0 && acc[acc.length - 1] === "";
+      if (isEmpty && prevIsEmpty) return acc;
+      acc.push(line);
+      return acc;
+    }, [])
+    .join("\n")
+    .replace(/^\n+|\n+$/g, "");
+}

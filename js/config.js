@@ -114,7 +114,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       }
     }
 
-    // 2. Lied in Spalte A bis C komplett löschen (Spalte D bleibt unberührt)
+    // 2. Lied in Spalte A bis C komplett loeschen (Spalte D bleibt unberuehrt)
     if (action === "delete") {
       if (matchedRowIndex !== -1) {
         const rangeAC = sheet.getRange(matchedRowIndex, 1, 1, 3);
@@ -125,12 +125,31 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       return jsonResponse({ ok: false, error: "Lied im Sheet nicht gefunden." });
     }
 
-    // 3. Lied speichern (aktualisieren oder als neues Lied in die nächste freie A-Zeile)
-    const newLyrics = String(data.lyrics || "");
+    // 3. Lied speichern:
+    // Spalte A (1) = Titel
+    // Spalte B (2) = bereinigter Liedtext (ohne Akkorde)
+    // Spalte C (3) = Akkordliedtext (mit [Akkord]-Tags)
+    const rawLyrics = String(data.lyrics || "");
+    const rawChordLyrics = data.chordLyrics !== undefined ? String(data.chordLyrics || "") : "";
+
+    let plainLyrics = "";
+    let chordLyrics = "";
+
+    if (rawChordLyrics.trim() !== "") {
+      chordLyrics = rawChordLyrics.trim();
+      plainLyrics = cleanPlainLyrics(rawLyrics || chordLyrics);
+    } else if (hasChords(rawLyrics)) {
+      chordLyrics = rawLyrics.trim();
+      plainLyrics = cleanPlainLyrics(rawLyrics);
+    } else {
+      plainLyrics = cleanPlainLyrics(rawLyrics);
+      chordLyrics = "";
+    }
 
     if (matchedRowIndex !== -1) {
       sheet.getRange(matchedRowIndex, 1).setValue(songTitle);
-      sheet.getRange(matchedRowIndex, 2).setValue(newLyrics);
+      sheet.getRange(matchedRowIndex, 2).setValue(plainLyrics);
+      sheet.getRange(matchedRowIndex, 3).setValue(chordLyrics);
       return jsonResponse({
         ok: true,
         action: "update",
@@ -139,7 +158,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       });
     }
 
-    // Nächste freie Zeile in Spalte A ermitteln (ab Zeile 2)
+    // Naechste freie Zeile in Spalte A ermitteln (ab Zeile 2)
     let targetRow = 2;
     if (lastRow >= 2) {
       const colAValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
@@ -153,7 +172,8 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     }
 
     sheet.getRange(targetRow, 1).setValue(songTitle);
-    sheet.getRange(targetRow, 2).setValue(newLyrics);
+    sheet.getRange(targetRow, 2).setValue(plainLyrics);
+    sheet.getRange(targetRow, 3).setValue(chordLyrics);
 
     return jsonResponse({
       ok: true,
@@ -175,6 +195,39 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
 
 function doGet() {
   return jsonResponse({ ok: true, service: "Liedermappe Apps Script Web-App" });
+}
+
+function hasChords(text) {
+  return /\[[A-GH][#b]?(?:m|maj|min|sus|dim|aug|add|\d|\/[A-GH][#b]?)*\]/.test(
+    String(text || "")
+  );
+}
+
+function cleanPlainLyrics(text) {
+  const withoutChords = String(text || "")
+    .replace(/\[[^\]]+\]/g, "")
+    .replace(/\r\n/g, "\n");
+
+  const lines = withoutChords.split("\n").map((line) => {
+    let cleaned = line
+      .replace(/^\s*[-–—]+\s*/, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+
+    cleaned = cleaned.replace(/^[-–—•·]+\s*/, "").trim();
+    return cleaned;
+  });
+
+  const compacted = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const isEmpty = line === "";
+    const prevIsEmpty = compacted.length > 0 && compacted[compacted.length - 1] === "";
+    if (isEmpty && prevIsEmpty) continue;
+    compacted.push(line);
+  }
+
+  return compacted.join("\n").replace(/^\n+|\n+$/g, "");
 }
 
 function jsonResponse(payload) {
