@@ -277,8 +277,12 @@ function renderSectionEditorPanel() {
   const section = currentSections[selectedSectionIdx];
   if (!editingSong || !section) {
     sectionEditorPanelEl.classList.add("hidden");
+    sectionBodyGroupEl?.classList.remove("hidden");
+    sectionChordPanelEl?.classList.add("hidden");
     sectionLabelInputEl.value = "";
     sectionBodyTextareaEl.value = "";
+    if (sectionChordTextareaEl) sectionChordTextareaEl.value = "";
+    activeChordSectionIdx = null;
     return;
   }
 
@@ -289,14 +293,19 @@ function renderSectionEditorPanel() {
   if (sectionBodyTextareaEl.value !== section.body) {
     sectionBodyTextareaEl.value = section.body;
   }
-}
 
-function updateSelectedChipLabelText() {
-  const section = currentSections[selectedSectionIdx];
-  if (!section || !arrangementChipsEl) return;
-  const selectedChip = arrangementChipsEl.querySelector(".arrangement-chip.is-selected .chip-select-btn");
-  if (selectedChip) {
-    selectedChip.textContent = section.label || `Teil ${selectedSectionIdx + 1}`;
+  const showChordForCurrent = activeChordSectionIdx === selectedSectionIdx;
+  sectionBodyGroupEl?.classList.toggle("hidden", showChordForCurrent);
+  sectionChordPanelEl?.classList.toggle("hidden", !showChordForCurrent);
+
+  if (sectionChordTextareaEl) {
+    const chordSource =
+      section.chordBody && section.chordBody.trim() !== ""
+        ? section.chordBody
+        : section.body || "";
+    if (showChordForCurrent && sectionChordTextareaEl.value !== chordSource) {
+      sectionChordTextareaEl.value = chordSource;
+    }
   }
 }
 
@@ -346,65 +355,100 @@ function renderArrangementChips() {
       renderSectionEditorPanel();
     });
 
-    const upBtn = document.createElement("button");
-    upBtn.type = "button";
-    upBtn.className = "chip-move-btn";
-    upBtn.textContent = "↑";
-    upBtn.disabled = pos === 0;
-    upBtn.addEventListener("click", () => {
-      if (pos === 0) return;
-      const next = currentOrderIndices.slice();
-      [next[pos - 1], next[pos]] = [next[pos], next[pos - 1]];
-      currentOrderIndices = next;
-      renderArrangementChips();
+    const chordBtn = createChipActionButton({
+      className: "chip-chord-btn",
+      title: "Akkorde umschalten",
+      ariaLabel: `Akkorde für ${section.label || `Teil ${sectionIdx + 1}`} umschalten`,
+      isActive: activeChordSectionIdx === sectionIdx,
+      svgInner: '<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />',
+      onClick: (e) => {
+        e.stopPropagation();
+        selectedSectionIdx = sectionIdx;
+        activeChordSectionIdx = activeChordSectionIdx === sectionIdx ? null : sectionIdx;
+
+        const targetSection = currentSections[sectionIdx];
+        if (activeChordSectionIdx === sectionIdx && targetSection) {
+          if (!targetSection.chordBody || targetSection.chordBody.trim() === "") {
+            targetSection.chordBody = targetSection.body || "";
+          }
+        }
+
+        renderArrangementChips();
+        renderSectionEditorPanel();
+        if (activeChordSectionIdx === sectionIdx) {
+          sectionChordTextareaEl?.focus();
+        } else {
+          sectionBodyTextareaEl?.focus();
+        }
+      },
     });
 
-    const downBtn = document.createElement("button");
-    downBtn.type = "button";
-    downBtn.className = "chip-move-btn";
-    downBtn.textContent = "↓";
-    downBtn.disabled = pos === currentOrderIndices.length - 1;
-    downBtn.addEventListener("click", () => {
-      if (pos >= currentOrderIndices.length - 1) return;
-      const next = currentOrderIndices.slice();
-      [next[pos], next[pos + 1]] = [next[pos + 1], next[pos]];
-      currentOrderIndices = next;
-      renderArrangementChips();
+    const upBtn = createChipActionButton({
+      className: "chip-move-btn",
+      title: "Nach oben",
+      ariaLabel: "Abschnitt nach oben",
+      disabled: pos === 0,
+      svgInner: '<path d="m18 15-6-6-6 6" />',
+      onClick: () => {
+        if (pos === 0) return;
+        const next = currentOrderIndices.slice();
+        [next[pos - 1], next[pos]] = [next[pos], next[pos - 1]];
+        currentOrderIndices = next;
+        renderArrangementChips();
+      },
     });
 
-    const dupBtn = document.createElement("button");
-    dupBtn.type = "button";
-    dupBtn.className = "chip-dup-btn";
-    dupBtn.textContent = "+";
-    dupBtn.title = "Abschnitt wiederholen";
-    dupBtn.addEventListener("click", () => {
-      const next = currentOrderIndices.slice();
-      next.splice(pos + 1, 0, sectionIdx);
-      currentOrderIndices = next;
-      renderArrangementChips();
+    const downBtn = createChipActionButton({
+      className: "chip-move-btn",
+      title: "Nach unten",
+      ariaLabel: "Abschnitt nach unten",
+      disabled: pos === currentOrderIndices.length - 1,
+      svgInner: '<path d="m6 9 6 6 6-6" />',
+      onClick: () => {
+        if (pos >= currentOrderIndices.length - 1) return;
+        const next = currentOrderIndices.slice();
+        [next[pos], next[pos + 1]] = [next[pos + 1], next[pos]];
+        currentOrderIndices = next;
+        renderArrangementChips();
+      },
     });
 
-    const delBtn = document.createElement("button");
-    delBtn.type = "button";
-    delBtn.className = "chip-remove-btn";
-    delBtn.textContent = "×";
-    delBtn.disabled = currentOrderIndices.length <= 1;
-    delBtn.addEventListener("click", () => {
-      if (currentOrderIndices.length <= 1) return;
-      currentOrderIndices = currentOrderIndices.filter((_, i) => i !== pos);
-      if (!currentOrderIndices.includes(selectedSectionIdx)) {
-        selectedSectionIdx = currentOrderIndices[0];
-      }
-      renderArrangementChips();
-      renderSectionEditorPanel();
+    const dupBtn = createChipActionButton({
+      className: "chip-dup-btn",
+      title: "Abschnitt wiederholen",
+      ariaLabel: "Abschnitt wiederholen",
+      svgInner: '<path d="M12 5v14" /><path d="M5 12h14" />',
+      onClick: () => {
+        const next = currentOrderIndices.slice();
+        next.splice(pos + 1, 0, sectionIdx);
+        currentOrderIndices = next;
+        renderArrangementChips();
+      },
+    });
+
+    const delBtn = createChipActionButton({
+      className: "chip-remove-btn",
+      title: "Abschnitt entfernen",
+      ariaLabel: "Abschnitt entfernen",
+      disabled: currentOrderIndices.length <= 1,
+      svgInner: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+      onClick: () => {
+        if (currentOrderIndices.length <= 1) return;
+        currentOrderIndices = currentOrderIndices.filter((_, i) => i !== pos);
+        if (!currentOrderIndices.includes(selectedSectionIdx)) {
+          selectedSectionIdx = currentOrderIndices[0];
+        }
+        if (activeChordSectionIdx === sectionIdx) {
+          activeChordSectionIdx = null;
+        }
+        renderArrangementChips();
+        renderSectionEditorPanel();
+      },
     });
 
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "chip-actions";
-    actionsWrap.appendChild(upBtn);
-    actionsWrap.appendChild(downBtn);
-    actionsWrap.appendChild(dupBtn);
-    actionsWrap.appendChild(delBtn);
+    actionsWrap.append(chordBtn, upBtn, downBtn, dupBtn, delBtn);
 
     chip.appendChild(selectBtn);
     chip.appendChild(actionsWrap);
@@ -412,6 +456,23 @@ function renderArrangementChips() {
   });
 
   renderSectionEditorPanel();
+}
+
+function createChipActionButton({ className, title, ariaLabel, svgInner, disabled = false, isActive = false, onClick }) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `chip-action-btn ${className}`.trim();
+  if (isActive) btn.classList.add("is-active");
+  btn.disabled = disabled;
+  if (title) btn.title = title;
+  if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
+  btn.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      ${svgInner}
+    </svg>
+  `;
+  btn.addEventListener("click", onClick);
+  return btn;
 }
 
 function handleAddNewSection() {

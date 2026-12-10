@@ -130,8 +130,16 @@ sectionBodyTextareaEl?.addEventListener("input", (e) => {
   const section = currentSections[selectedSectionIdx];
   if (!section) return;
   const nextValue = e.target.value;
-  syncChordBodyWithPlainBody(section, nextValue);
+  if (activeChordSectionIdx !== selectedSectionIdx) {
+    syncChordBodyWithPlainBody(section, nextValue);
+  }
   section.body = nextValue;
+});
+
+sectionChordTextareaEl?.addEventListener("input", (e) => {
+  const section = currentSections[selectedSectionIdx];
+  if (!section) return;
+  section.chordBody = e.target.value;
 });
 
 addSectionBtn?.addEventListener("click", handleAddNewSection);

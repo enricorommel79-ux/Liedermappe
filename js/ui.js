@@ -97,9 +97,12 @@ const addSectionBtn = document.getElementById("add-section-btn");
 const sectionEditorPanelEl = document.getElementById("section-editor-panel");
 const sectionLabelInputEl = document.getElementById("section-label-input");
 const sectionBodyTextareaEl = document.getElementById("section-body-textarea");
+const sectionBodyGroupEl = document.getElementById("section-body-group");
 const deleteSongBtn = document.getElementById("delete-song-btn");
 const cancelSheetEditBtn = document.getElementById("cancel-sheet-edit-btn");
 const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
+const sectionChordPanelEl = document.getElementById("section-chord-panel");
+const sectionChordTextareaEl = document.getElementById("section-chord-textarea");
 
 // Laufzeit-Zustand
 let allSongs = [];
@@ -121,6 +124,7 @@ let selectedSectionIdx = 0;
 let copyFeedbackTimeoutId = null;
 let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
+let activeChordSectionIdx = null;
 
 function createChordBadgeElement() {
   const chordBadge = document.createElement("span");
