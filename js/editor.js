@@ -360,7 +360,7 @@ function renderArrangementChips() {
       title: "Akkorde umschalten",
       ariaLabel: `Akkorde für ${section.label || `Teil ${sectionIdx + 1}`} umschalten`,
       isActive: activeChordSectionIdx === sectionIdx,
-      svgInner: '<path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" />',
+      iconName: "note",
       onClick: (e) => {
         e.stopPropagation();
         selectedSectionIdx = sectionIdx;
@@ -388,7 +388,7 @@ function renderArrangementChips() {
       title: "Nach oben",
       ariaLabel: "Abschnitt nach oben",
       disabled: pos === 0,
-      svgInner: '<path d="m18 15-6-6-6 6" />',
+      iconName: "chevronUp",
       onClick: () => {
         if (pos === 0) return;
         const next = currentOrderIndices.slice();
@@ -403,7 +403,7 @@ function renderArrangementChips() {
       title: "Nach unten",
       ariaLabel: "Abschnitt nach unten",
       disabled: pos === currentOrderIndices.length - 1,
-      svgInner: '<path d="m6 9 6 6 6-6" />',
+      iconName: "chevronDown",
       onClick: () => {
         if (pos >= currentOrderIndices.length - 1) return;
         const next = currentOrderIndices.slice();
@@ -417,7 +417,7 @@ function renderArrangementChips() {
       className: "chip-dup-btn",
       title: "Abschnitt wiederholen",
       ariaLabel: "Abschnitt wiederholen",
-      svgInner: '<path d="M12 5v14" /><path d="M5 12h14" />',
+      iconName: "plus",
       onClick: () => {
         const next = currentOrderIndices.slice();
         next.splice(pos + 1, 0, sectionIdx);
@@ -431,7 +431,7 @@ function renderArrangementChips() {
       title: "Abschnitt entfernen",
       ariaLabel: "Abschnitt entfernen",
       disabled: currentOrderIndices.length <= 1,
-      svgInner: '<path d="M18 6 6 18" /><path d="m6 6 12 12" />',
+      iconName: "close",
       onClick: () => {
         if (currentOrderIndices.length <= 1) return;
         currentOrderIndices = currentOrderIndices.filter((_, i) => i !== pos);
@@ -458,7 +458,7 @@ function renderArrangementChips() {
   renderSectionEditorPanel();
 }
 
-function createChipActionButton({ className, title, ariaLabel, svgInner, disabled = false, isActive = false, onClick }) {
+function createChipActionButton({ className, title, ariaLabel, iconName, disabled = false, isActive = false, onClick }) {
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = `chip-action-btn ${className}`.trim();
@@ -466,11 +466,7 @@ function createChipActionButton({ className, title, ariaLabel, svgInner, disable
   btn.disabled = disabled;
   if (title) btn.title = title;
   if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
-  btn.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      ${svgInner}
-    </svg>
-  `;
+  btn.innerHTML = getSvgIcon(iconName);
   btn.addEventListener("click", onClick);
   return btn;
 }

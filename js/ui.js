@@ -132,13 +132,7 @@ function createChordBadgeElement() {
   chordBadge.className = "song-chord-icon";
   chordBadge.title = "Akkorde vorhanden";
   chordBadge.setAttribute("aria-label", "Akkorde vorhanden");
-  chordBadge.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M9 18V5l12-2v13" />
-      <circle cx="6" cy="18" r="3" />
-      <circle cx="18" cy="16" r="3" />
-    </svg>
-  `;
+  chordBadge.innerHTML = getSvgIcon("note");
   return chordBadge;
 }
 
@@ -728,12 +722,7 @@ function renderSetlistView() {
       removeSpan.setAttribute("tabindex", "0");
       removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
       removeSpan.title = "Aus Setliste entfernen";
-      removeSpan.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg>
-      `;
+      removeSpan.innerHTML = getSvgIcon("close");
 
       removeSpan.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -944,11 +933,7 @@ function renderSongButtons(filterQuery = "") {
       starSpan.setAttribute("aria-label", isStarred ? "Aus Setliste entfernen" : "Zur Setliste hinzufügen");
       starSpan.setAttribute("aria-pressed", String(isStarred));
       starSpan.title = isStarred ? "In Setliste (klicken zum Entfernen)" : "Zur Setliste hinzufügen";
-      starSpan.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
-      `;
+      starSpan.innerHTML = getSvgIcon("star");
 
       const handleStarAction = (e) => {
         e.preventDefault();

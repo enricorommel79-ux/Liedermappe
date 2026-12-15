@@ -65,33 +65,17 @@
             <h2>Lied auswählen</h2>
             <div class="pen-field-group pen-picker-actions">
               <button id="pen-song-picker-btn" class="pen-full-btn pen-picker-trigger" type="button">
-                <span id="pen-song-picker-icon" class="pen-btn-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m21 21-4.35-4.35" />
-                  </svg>
-                </span>
+                <span id="pen-song-picker-icon" class="pen-btn-icon" aria-hidden="true" data-svg-icon="search"></span>
                 <span id="pen-song-picker-label">Lied wählen</span>
               </button>
 
               <button id="new-song-btn" class="pen-full-btn" type="button">
-                <span class="pen-btn-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 5v14" />
-                    <path d="M5 12h14" />
-                  </svg>
-                </span>
+                <span class="pen-btn-icon" aria-hidden="true" data-svg-icon="plus"></span>
                 <span>Neues Lied</span>
               </button>
 
               <button id="import-song-btn" class="pen-full-btn" type="button">
-                <span class="pen-btn-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="7 10 12 15 17 10" />
-                    <line x1="12" y1="15" x2="12" y2="3" />
-                  </svg>
-                </span>
+                <span class="pen-btn-icon" aria-hidden="true" data-svg-icon="download"></span>
                 <span>Importieren</span>
               </button>
             </div>
@@ -110,24 +94,16 @@
                     type="button"
                     aria-label="Auf Original zurücksetzen"
                     title="Auf Original zurücksetzen"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                      <path d="M3 3v5h5" />
-                    </svg>
-                  </button>
+                    data-svg-icon="reset"
+                  ></button>
                   <button
                     id="add-section-btn"
                     class="arrangement-icon-btn"
                     type="button"
                     aria-label="Neuen Abschnitt hinzufügen"
                     title="Neuen Abschnitt hinzufügen"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 5v14" />
-                      <path d="M5 12h14" />
-                    </svg>
-                  </button>
+                    data-svg-icon="plus"
+                  ></button>
                 </div>
               </div>
             </div>
@@ -172,12 +148,14 @@
 
             <p id="editor-save-status" class="pen-status hidden" aria-live="polite"></p>
             <div class="editor-footer-actions">
-              <button id="delete-song-btn" class="danger-pill-btn" type="button" aria-label="Löschen" title="Löschen">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
+              <button
+                id="delete-song-btn"
+                class="danger-pill-btn"
+                type="button"
+                aria-label="Löschen"
+                title="Löschen"
+                data-svg-icon="close"
+              ></button>
               <button id="cancel-sheet-edit-btn" class="secondary-pill-btn" type="button">Abbrechen</button>
               <button id="save-sheet-order-btn" class="primary-pill-btn" type="button">Speichern</button>
             </div>
@@ -212,13 +190,8 @@
               type="button"
               aria-label="Liedtext teilen"
               title="Liedtext teilen"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                <polyline points="16 6 12 2 8 6" />
-                <line x1="12" y1="2" x2="12" y2="15" />
-              </svg>
-            </button>
+              data-svg-icon="share"
+            ></button>
           </div>
           <div class="editor-content">
             <div class="song-header-card">
@@ -232,32 +205,35 @@
                 aria-pressed="false"
                 aria-label="Akkorde aus"
                 title="Akkorde aus"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 18V5l12-2v13" />
-                  <circle cx="6" cy="18" r="3" />
-                  <circle cx="18" cy="16" r="3" />
-                </svg>
-              </button>
+                data-svg-icon="note"
+              ></button>
               <div id="transpose-controls" class="transpose-controls hidden">
-                <button id="transpose-down-btn" class="chord-step-btn" type="button" aria-label="Halbton tiefer" title="Halbton tiefer">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                </button>
+                <button
+                  id="transpose-down-btn"
+                  class="chord-step-btn"
+                  type="button"
+                  aria-label="Halbton tiefer"
+                  title="Halbton tiefer"
+                  data-svg-icon="minus"
+                ></button>
                 <span id="transpose-value" class="transpose-value">0</span>
-                <button id="transpose-up-btn" class="chord-step-btn" type="button" aria-label="Halbton höher" title="Halbton höher">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                </button>
-                <button id="transpose-reset-btn" class="chord-reset-btn hidden" type="button" aria-label="Transponierung zurücksetzen" title="Zurücksetzen">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
-                </button>
+                <button
+                  id="transpose-up-btn"
+                  class="chord-step-btn"
+                  type="button"
+                  aria-label="Halbton höher"
+                  title="Halbton höher"
+                  data-svg-icon="plus"
+                ></button>
+                <button
+                  id="transpose-reset-btn"
+                  class="chord-reset-btn is-placeholder"
+                  type="button"
+                  disabled
+                  aria-label="Transponierung zurücksetzen"
+                  title="Zurücksetzen"
+                  data-svg-icon="reset"
+                ></button>
               </div>
             </div>
             <pre id="song-lyrics" class="lyrics">Klicke links auf einen Song, um den Liedtext zu öffnen.</pre>
@@ -283,13 +259,8 @@
               type="button"
               aria-label="Liedtext teilen"
               title="Liedtext teilen"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-                <polyline points="16 6 12 2 8 6" />
-                <line x1="12" y1="2" x2="12" y2="15" />
-              </svg>
-            </button>
+              data-svg-icon="share"
+            ></button>
           </div>
           <div class="editor-content">
             <div class="song-header-card">
@@ -303,32 +274,35 @@
                 aria-pressed="false"
                 aria-label="Akkorde aus"
                 title="Akkorde aus"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 18V5l12-2v13" />
-                  <circle cx="6" cy="18" r="3" />
-                  <circle cx="18" cy="16" r="3" />
-                </svg>
-              </button>
+                data-svg-icon="note"
+              ></button>
               <div id="setlist-transpose-controls" class="transpose-controls hidden">
-                <button id="setlist-transpose-down-btn" class="chord-step-btn" type="button" aria-label="Halbton tiefer" title="Halbton tiefer">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                </button>
+                <button
+                  id="setlist-transpose-down-btn"
+                  class="chord-step-btn"
+                  type="button"
+                  aria-label="Halbton tiefer"
+                  title="Halbton tiefer"
+                  data-svg-icon="minus"
+                ></button>
                 <span id="setlist-transpose-value" class="transpose-value">0</span>
-                <button id="setlist-transpose-up-btn" class="chord-step-btn" type="button" aria-label="Halbton höher" title="Halbton höher">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                </button>
-                <button id="setlist-transpose-reset-btn" class="chord-reset-btn hidden" type="button" aria-label="Transponierung zurücksetzen" title="Zurücksetzen">
-                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                    <path d="M3 3v5h5" />
-                  </svg>
-                </button>
+                <button
+                  id="setlist-transpose-up-btn"
+                  class="chord-step-btn"
+                  type="button"
+                  aria-label="Halbton höher"
+                  title="Halbton höher"
+                  data-svg-icon="plus"
+                ></button>
+                <button
+                  id="setlist-transpose-reset-btn"
+                  class="chord-reset-btn is-placeholder"
+                  type="button"
+                  disabled
+                  aria-label="Transponierung zurücksetzen"
+                  title="Zurücksetzen"
+                  data-svg-icon="reset"
+                ></button>
               </div>
             </div>
             <pre id="setlist-song-lyrics" class="lyrics">Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.</pre>
@@ -372,31 +346,10 @@
   <!-- Untere Navigationsleiste -->
   <nav class="bottom-nav-wrap" aria-label="Hauptnavigation">
     <div class="bottom-nav">
-      <button id="nav-pen" class="nav-btn" type="button" data-target="view-pen" aria-label="Stift">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-      </button>
-
-      <button id="nav-home" class="nav-btn is-active" type="button" data-target="view-home" aria-label="Lieder">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-        </svg>
-      </button>
-
-      <button id="nav-setlist" class="nav-btn" type="button" data-target="view-setlist" aria-label="Setliste">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </svg>
-      </button>
-
-      <button id="nav-settings" class="nav-btn" type="button" data-target="view-settings" aria-label="Einstellungen">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-        </svg>
-      </button>
+      <button id="nav-pen" class="nav-btn" type="button" data-target="view-pen" aria-label="Stift" data-svg-icon="pen"></button>
+      <button id="nav-home" class="nav-btn is-active" type="button" data-target="view-home" aria-label="Lieder" data-svg-icon="book"></button>
+      <button id="nav-setlist" class="nav-btn" type="button" data-target="view-setlist" aria-label="Setliste" data-svg-icon="star"></button>
+      <button id="nav-settings" class="nav-btn" type="button" data-target="view-settings" aria-label="Einstellungen" data-svg-icon="gear"></button>
     </div>
   </nav>
 
@@ -406,12 +359,7 @@
     <div class="song-picker-dialog">
       <div class="song-picker-header">
         <h2 id="pen-song-modal-title">Lied auswählen</h2>
-        <button id="pen-song-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+        <button id="pen-song-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
       </div>
       <div class="song-picker-search-wrap">
         <input
@@ -431,12 +379,7 @@
     <div class="song-picker-dialog">
       <div class="song-picker-header">
         <h2 id="new-song-modal-title">Neues Lied</h2>
-        <button id="new-song-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+        <button id="new-song-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
       </div>
       <div class="pen-field-group">
         <label for="new-song-title-input" class="field-label">Liedtitel</label>
@@ -459,56 +402,26 @@
     <div class="song-picker-dialog">
       <div class="song-picker-header">
         <h2 id="import-source-modal-title">Importieren</h2>
-        <button id="import-source-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+        <button id="import-source-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
       </div>
       <div class="song-picker-list">
         <button id="import-text-btn" class="song-picker-item" type="button">
-          <span class="import-item-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="8" y1="13" x2="16" y2="13" />
-              <line x1="8" y1="17" x2="13" y2="17" />
-            </svg>
-          </span>
+          <span class="import-item-icon" aria-hidden="true" data-svg-icon="doc"></span>
           <span>Text</span>
         </button>
 
         <button id="import-propresenter-btn" class="song-picker-item" type="button">
-          <span class="import-item-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="4" width="20" height="13" rx="2" />
-              <path d="M8 21h8" />
-              <path d="M12 17v4" />
-            </svg>
-          </span>
+          <span class="import-item-icon" aria-hidden="true" data-svg-icon="monitor"></span>
           <span>ProPresenter</span>
         </button>
 
         <button id="import-openlp-btn" class="song-picker-item" type="button">
-          <span class="import-item-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="4" width="20" height="13" rx="2" />
-              <path d="M8 21h8" />
-              <path d="M12 17v4" />
-            </svg>
-          </span>
+          <span class="import-item-icon" aria-hidden="true" data-svg-icon="monitor"></span>
           <span>OpenLP</span>
         </button>
 
         <button id="import-chordpro-btn" class="song-picker-item" type="button">
-          <span class="import-item-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 18V5l12-2v13" />
-              <circle cx="6" cy="18" r="3" />
-              <circle cx="18" cy="16" r="3" />
-            </svg>
-          </span>
+          <span class="import-item-icon" aria-hidden="true" data-svg-icon="note"></span>
           <span>ChordPro</span>
         </button>
       </div>
@@ -520,12 +433,7 @@
     <div class="song-picker-dialog">
       <div class="song-picker-header">
         <h2 id="text-import-modal-title">Text importieren</h2>
-        <button id="text-import-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+        <button id="text-import-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
       </div>
       <div class="pen-field-group">
         <label for="import-song-title-input" class="field-label">Liedtitel</label>
@@ -557,12 +465,7 @@
     <div class="song-picker-dialog color-modal-dialog">
       <div class="song-picker-header">
         <h2 id="section-color-modal-title">Farbe wählen</h2>
-        <button id="section-color-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        </button>
+        <button id="section-color-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
       </div>
       <div id="section-color-modal-grid" class="color-modal-grid" role="radiogroup" aria-label="Farben"></div>
     </div>
@@ -590,6 +493,7 @@
 
   <!-- Skripte -->
   <script src="js/config.js"></script>
+  <script src="js/assets.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/chords.js"></script>
   <script src="js/ui.js"></script>

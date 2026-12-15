@@ -302,6 +302,7 @@ window.addEventListener("online", () => {
 renderSectionColorsSettings();
 syncPenViewState();
 startAutoSync();
+hydrateSvgIcons();
 
 if (!getSavedSheetId()) {
   navigateTo("view-settings");
@@ -346,9 +347,16 @@ function syncChordBodyWithPlainBody(section, nextPlainText) {
 
 const TRANSPOSE_ANIM_MS = 220;
 const transposeHideTimers = new WeakMap();
+const transposeLastVisible = new WeakMap();
 
 function setTransposeControlsVisible(controlsEl, visible) {
   if (!controlsEl) return;
+
+  const wasVisible = transposeLastVisible.get(controlsEl);
+  if (wasVisible === visible && !controlsEl.classList.contains("is-closing")) {
+    return;
+  }
+  transposeLastVisible.set(controlsEl, visible);
 
   const existingTimer = transposeHideTimers.get(controlsEl);
   if (existingTimer) {
@@ -360,7 +368,6 @@ function setTransposeControlsVisible(controlsEl, visible) {
     controlsEl.classList.remove("hidden", "is-closing");
     controlsEl.classList.add("is-entering");
 
-    // Nächsten Frame abwarten, damit der Browser den Startzustand (translateX(22px)) rendert
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         controlsEl.classList.remove("is-entering");
