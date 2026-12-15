@@ -10,6 +10,11 @@ const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
 const AUTO_SYNC_INTERVAL_MS = 15000;
+
+const DOWNLOAD_TIMEOUT_MS = 15000;
+const DOWNLOAD_COOLDOWN_MS = 30000;
+const STORAGE_KEY_CACHED_CSV = "liedermappe_cached_csv_v1";
+
 const APP_VERSION_NAME = "2.1.0";
 
 // Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)

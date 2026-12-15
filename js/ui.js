@@ -125,6 +125,7 @@ let copyFeedbackTimeoutId = null;
 let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
 let activeChordSectionIdx = null;
+let downloadCooldownUntil = 0;
 
 function createChordBadgeElement() {
   const chordBadge = document.createElement("span");
@@ -969,7 +970,125 @@ function renderSongButtons(filterQuery = "") {
   });
 }
 
-async function loadSongs(silent = false) {
+function saveCsvBackupLocal(sheetId, csvText) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY_CACHED_CSV,
+      JSON.stringify({ sheetId: sheetId.trim(), csvText, savedAt: Date.now() })
+    );
+  } catch (_) {}
+}
+
+function loadCsvBackupLocal(sheetId) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_CACHED_CSV);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.sheetId === sheetId.trim() && typeof parsed.csvText === "string") {
+      return parsed.csvText;
+    }
+  } catch (_) {}
+  return "";
+}
+
+async function readOfflineCsv(sheetId, baseCsvUrl) {
+  if ("caches" in window) {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const cachedRes = await cache.match(baseCsvUrl);
+      if (cachedRes) {
+        const text = await cachedRes.text();
+        if (text && text.trim()) return text;
+      }
+    } catch (_) {}
+  }
+  return loadCsvBackupLocal(sheetId);
+}
+
+function applyLoadedCsvText(csvText, sheetId, baseCsvUrl, writeToCache = false) {
+  if (writeToCache) {
+    saveCsvBackupLocal(sheetId, csvText);
+    if ("caches" in window) {
+      caches
+        .open(CACHE_NAME)
+        .then((cache) =>
+          cache.put(
+            baseCsvUrl,
+            new Response(csvText, { headers: { "Content-Type": "text/csv; charset=utf-8" } })
+          )
+        )
+        .catch(() => {});
+    }
+  }
+
+  const rows = parseCSV(csvText);
+  const rawCellD1 =
+    rows.length >= 1 && Array.isArray(rows[0]) && rows[0].length > 3 ? rows[0][3] : "";
+  setlistTitles = parseSetlistRowValue(rawCellD1);
+  saveSetlistLocal(setlistTitles);
+
+  allSongs = rows
+    .slice(1)
+    .filter((row) => row[0] && row[0].trim() !== "")
+    .map((row) => {
+      const plainCol = cleanPlainLyricsText(row[1] || "Kein Liedtext vorhanden.");
+      const chordCol = String(row[2] || "").trim();
+      return {
+        title: row[0].trim(),
+        lyrics: plainCol || "Kein Liedtext vorhanden.",
+        chordLyrics: chordCol,
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
+
+  if (activeSong) {
+    const updatedActive = allSongs.find((s) => s.title === activeSong.title);
+    if (updatedActive) {
+      activeSong = updatedActive;
+      updateChordToolbarUi?.();
+      songTitleEl.textContent = updatedActive.title;
+      renderHighlightedLyricsInto(songLyricsEl, getDisplayLyricsForSong(updatedActive));
+    } else {
+      resetSongSelection();
+      songTitleEl.textContent = "Wähle ein Lied aus";
+      songLyricsEl.textContent = "Klicke links auf einen Song, um den Liedtext zu öffnen.";
+      lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
+    }
+  }
+
+  if (activeSetlistSong) {
+    const stillInSetlist = setlistTitles.some(
+      (t) => t.trim().toLowerCase() === activeSetlistSong.title.trim().toLowerCase()
+    );
+    const updatedSetlistSong = stillInSetlist
+      ? allSongs.find((s) => s.title === activeSetlistSong.title)
+      : null;
+
+    if (updatedSetlistSong) {
+      activeSetlistSong = updatedSetlistSong;
+      updateChordToolbarUi?.();
+      setlistSongTitleEl.textContent = updatedSetlistSong.title;
+      renderHighlightedLyricsInto(
+        setlistSongLyricsEl,
+        getDisplayLyricsForSong(updatedSetlistSong)
+      );
+    } else {
+      resetSetlistSelection();
+      setlistSongTitleEl.textContent = "Wähle ein Lied aus";
+      setlistSongLyricsEl.textContent =
+        "Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.";
+      setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
+    }
+  }
+
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+  renderSetlistView();
+  if (isPenAuthenticated) {
+    populatePenSongSelect();
+  }
+}
+
+async function loadSongs(silent = false, force = false) {
   const sheetId = getSavedSheetId();
   if (!sheetId) {
     songListEl.textContent = "Bitte unten rechts über das Zahnrad die Sheet-ID eingeben.";
@@ -977,13 +1096,41 @@ async function loadSongs(silent = false) {
     return;
   }
 
+  const baseCsvUrl = buildSheetCsvUrl(sheetId, SHEET_GID);
+  const now = Date.now();
+  const inCooldown = !force && now < downloadCooldownUntil;
+
+  // Wenn offline oder im Cooldown: direkt Offline-Daten ziehen
+  if (!navigator.onLine || inCooldown) {
+    const offlineCsv = await readOfflineCsv(sheetId, baseCsvUrl);
+    if (offlineCsv) {
+      applyLoadedCsvText(offlineCsv, sheetId, baseCsvUrl, false);
+      return;
+    }
+    if (!silent && allSongs.length === 0) {
+      songListEl.textContent = inCooldown
+        ? "Download pausiert (Cooldown aktiv) und keine Offline-Daten vorhanden."
+        : "Offline – keine gespeicherten Lieder vorhanden.";
+      songListEl.style.textAlign = "center";
+    }
+    return;
+  }
+
   if (!silent && allSongs.length === 0) {
     songListEl.textContent = "Lade Lieder...";
   }
-  const baseCsvUrl = buildSheetCsvUrl(sheetId, SHEET_GID);
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => {
+    controller.abort();
+  }, DOWNLOAD_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${baseCsvUrl}&t=${Date.now()}`);
+    const response = await fetch(`${baseCsvUrl}&t=${Date.now()}`, {
+      signal: controller.signal,
+    });
+    window.clearTimeout(timeoutId);
+
     if (!response.ok) {
       throw new Error(`HTTP-Fehler ${response.status}`);
     }
@@ -993,85 +1140,26 @@ async function loadSongs(silent = false) {
       throw new Error("Sheet ist nicht öffentlich lesbar oder ID ist falsch.");
     }
 
-    if ("caches" in window) {
-      try {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(
-          baseCsvUrl,
-          new Response(csvText, { headers: { "Content-Type": "text/csv; charset=utf-8" } })
-        );
-      } catch (_) {}
-    }
-
-    const rows = parseCSV(csvText);
-    const rawCellD1 = rows.length >= 1 && Array.isArray(rows[0]) && rows[0].length > 3 ? rows[0][3] : "";
-    setlistTitles = parseSetlistRowValue(rawCellD1);
-    saveSetlistLocal(setlistTitles);
-
-    allSongs = rows
-      .slice(1)
-      .filter((row) => row[0] && row[0].trim() !== "")
-      .map((row) => {
-        const plainCol = cleanPlainLyricsText(row[1] || "Kein Liedtext vorhanden.");
-        const chordCol = String(row[2] || "").trim();
-        return {
-          title: row[0].trim(),
-          lyrics: plainCol || "Kein Liedtext vorhanden.",
-          chordLyrics: chordCol,
-        };
-      })
-      .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
-
-    if (activeSong) {
-      const updatedActive = allSongs.find((s) => s.title === activeSong.title);
-      if (updatedActive) {
-        activeSong = updatedActive;
-        updateChordToolbarUi?.();
-        songTitleEl.textContent = updatedActive.title;
-        renderHighlightedLyricsInto(songLyricsEl, getDisplayLyricsForSong(updatedActive));
-      } else {
-        resetSongSelection();
-        songTitleEl.textContent = "Wähle ein Lied aus";
-        songLyricsEl.textContent = "Klicke links auf einen Song, um den Liedtext zu öffnen.";
-        lyricsViewEl.classList.remove("open", "song-opening", "song-closing");
-      }
-    }
-
-    if (activeSetlistSong) {
-      const stillInSetlist = setlistTitles.some(
-        (t) => t.trim().toLowerCase() === activeSetlistSong.title.trim().toLowerCase()
-      );
-      const updatedSetlistSong = stillInSetlist
-        ? allSongs.find((s) => s.title === activeSetlistSong.title)
-        : null;
-
-      if (updatedSetlistSong) {
-        activeSetlistSong = updatedSetlistSong;
-        updateChordToolbarUi?.();
-        setlistSongTitleEl.textContent = updatedSetlistSong.title;
-        renderHighlightedLyricsInto(
-          setlistSongLyricsEl,
-          getDisplayLyricsForSong(updatedSetlistSong)
-        );
-      } else {
-        resetSetlistSelection();
-        setlistSongTitleEl.textContent = "Wähle ein Lied aus";
-        setlistSongLyricsEl.textContent =
-          "Klicke links auf einen Song aus der Setliste, um den Liedtext zu öffnen.";
-        setlistLyricsViewEl?.classList.remove("open", "song-opening", "song-closing");
-      }
-    }
-
-    renderSongButtons(songSearchEl ? songSearchEl.value : "");
-    renderSetlistView();
-    if (isPenAuthenticated) {
-      populatePenSongSelect();
-    }
+    // Erfolgreich geladen -> Cooldown zurücksetzen
+    downloadCooldownUntil = 0;
+    applyLoadedCsvText(csvText, sheetId, baseCsvUrl, true);
   } catch (error) {
+    window.clearTimeout(timeoutId);
+    // Cooldown nach Timeout (15s) oder Fehler setzen
+    downloadCooldownUntil = Date.now() + DOWNLOAD_COOLDOWN_MS;
+
+    const offlineCsv = await readOfflineCsv(sheetId, baseCsvUrl);
+    if (offlineCsv) {
+      applyLoadedCsvText(offlineCsv, sheetId, baseCsvUrl, false);
+      return;
+    }
+
     console.error(error);
     if (!silent) {
       songListEl.textContent =
-        "Fehler beim Laden. Prüfe Sheet-ID, Freigabe („Jeder mit dem Link: Betrachter“) und Konsole (F12).";
+        error?.name === "AbortError"
+          ? "Zeitüberschreitung nach 15 Sek. – keine Offline-Daten vorhanden."
+          : "Fehler beim Laden. Prüfe Sheet-ID, Freigabe („Jeder mit dem Link: Betrachter“) und Konsole (F12).";
       songListEl.style.textAlign = "center";
     }
   }

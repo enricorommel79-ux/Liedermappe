@@ -683,6 +683,21 @@ input[type="search"]::-webkit-search-results-decoration {
   outline: none;
 }
 
+.chord-pill-btn.is-icon-only {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chord-pill-btn.is-icon-only svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
 .transpose-controls {
   display: inline-flex;
   align-items: center;
@@ -1212,6 +1227,21 @@ input[type="search"]::-webkit-search-results-decoration {
   resize: vertical;
   min-height: 110px;
   line-height: 1.5;
+}
+
+.section-editor-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.chip-action-btn,
+.chip-chord-btn,
+.chip-move-btn,
+.chip-dup-btn,
+.chip-remove-btn {
+  background: rgba(255, 255, 255, 0.85); /* Hintergrundfarbe */
+  color: var(--text-primary); /* Textfarbe */
 }
 
 /* 7.6 Fußzeile im Editor: Löschen, Abbrechen & Speichern */

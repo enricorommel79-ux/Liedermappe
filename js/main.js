@@ -22,7 +22,7 @@ backBtn?.addEventListener("click", closeMobileSong);
 setlistBackBtn?.addEventListener("click", closeMobileSetlistSong);
 shareSongBtn?.addEventListener("click", () => shareSongText(activeSong));
 setlistShareSongBtn?.addEventListener("click", () => shareSongText(activeSetlistSong));
-reloadBtn?.addEventListener("click", () => loadSongs(false));
+reloadBtn?.addEventListener("click", () => loadSongs(false, true));
 
 
 
@@ -223,8 +223,11 @@ function updateChordToolbarUi() {
     toolbar.classList.toggle("hidden", !hasChords);
 
     if (toggleBtn) {
-      toggleBtn.textContent = isOn ? "Akkorde: An" : "Akkorde: Aus";
+      const statusLabel = isOn ? "Akkorde an" : "Akkorde aus";
       toggleBtn.classList.toggle("is-active", isOn);
+      toggleBtn.setAttribute("aria-pressed", String(isOn));
+      toggleBtn.setAttribute("aria-label", statusLabel);
+      toggleBtn.setAttribute("title", statusLabel);
     }
     if (controls) {
       controls.classList.toggle("hidden", !isOn);

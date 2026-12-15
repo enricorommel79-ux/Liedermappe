@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Kopfzeile -->
   <header class="top-bar">
     <span id="page-title" class="page-title">Liedermappe</span>
     <div class="top-bar-actions">
@@ -23,23 +24,23 @@
   </header>
 
   <main class="app-main">
-    <!-- Ansicht 1: Stift (Erklärung & Anmeldung vor Login, danach nur Liedauswahl + Abmelden + Reihenfolge) -->
+    <!-- Ansicht 1: Bearbeiten (Anleitung, Login & Abschnitts-Editor) -->
     <section id="view-pen" class="page-view hidden" aria-label="Abschnitte bearbeiten">
       <div class="pen-stack">
         <div id="pen-intro-card" class="page-card">
-            <h2>Apps Script einrichten</h2>
-            <ol class="pen-steps">
-              <li>Öffne dein <strong>Google Sheet</strong> und wähle <strong>Erweiterungen</strong> → <strong>Apps Script</strong>.</li>
-              <li>
-                Füge den
-                <button id="copy-apps-script-btn" class="inline-code-btn" type="button">App-Script-Code</button>
-                ein und klicke auf <strong>Speichern</strong>.
-              </li>
-              <li>Klicke auf <strong>Bereitstellen</strong> → <strong>Neue Bereitstellung</strong> und wähle den Typ <strong>Web-App</strong>.</li>
-              <li>Setze <em>Ausführen als</em> auf <strong>Ich</strong> und <em>Wer hat Zugriff</em> auf <strong>Jeder</strong>, dann auf <strong>Bereitstellen</strong> klicken.</li>
-              <li>Kopiere die <strong>Web-App-URL</strong> und trage sie unten ein, um Änderungen im Sheet zu speichern.</li>
-            </ol>
-          </div>
+          <h2>Apps Script einrichten</h2>
+          <ol class="pen-steps">
+            <li>Öffne dein <strong>Google Sheet</strong> und wähle <strong>Erweiterungen</strong> → <strong>Apps Script</strong>.</li>
+            <li>
+              Füge den
+              <button id="copy-apps-script-btn" class="inline-code-btn" type="button">App-Script-Code</button>
+              ein und klicke auf <strong>Speichern</strong>.
+            </li>
+            <li>Klicke auf <strong>Bereitstellen</strong> → <strong>Neue Bereitstellung</strong> und wähle den Typ <strong>Web-App</strong>.</li>
+            <li>Setze <em>Ausführen als</em> auf <strong>Ich</strong> und <em>Wer hat Zugriff</em> auf <strong>Jeder</strong>, dann auf <strong>Bereitstellen</strong> klicken.</li>
+            <li>Kopiere die <strong>Web-App-URL</strong> und trage sie unten ein, um Änderungen im Sheet zu speichern.</li>
+          </ol>
+        </div>
 
         <form id="pen-login-form" class="page-card">
           <h2>Anmeldung</h2>
@@ -63,7 +64,6 @@
           <div id="pen-song-select-card" class="page-card">
             <h2>Lied auswählen</h2>
             <div class="pen-field-group pen-picker-actions">
-              <!-- Lied auswählen -->
               <button id="pen-song-picker-btn" class="pen-full-btn pen-picker-trigger" type="button">
                 <span id="pen-song-picker-icon" class="pen-btn-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -73,7 +73,7 @@
                 </span>
                 <span id="pen-song-picker-label">Lied wählen</span>
               </button>
-              <!-- Neues Lied erstellen -->
+
               <button id="new-song-btn" class="pen-full-btn" type="button">
                 <span class="pen-btn-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -83,7 +83,7 @@
                 </span>
                 <span>Neues Lied</span>
               </button>
-              <!-- Neues Lied Importieren -->
+
               <button id="import-song-btn" class="pen-full-btn" type="button">
                 <span class="pen-btn-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -186,7 +186,7 @@
       </div>
     </section>
 
-    <!-- Ansicht 2: Haus (Liederliste + Liedtext) -->
+    <!-- Ansicht 2: Liederliste + Liedtext -->
     <section id="view-home" class="page-view active" aria-label="Lieder">
       <div class="workspace">
         <aside class="sidebar">
@@ -225,35 +225,48 @@
               <h1 id="song-title">Wähle ein Lied aus</h1>
             </div>
             <div id="chord-toolbar" class="chord-toolbar hidden" aria-label="Akkord-Steuerung">
-                <button id="toggle-chords-btn" class="chord-pill-btn" type="button">Akkorde: Aus</button>
-                <div id="transpose-controls" class="transpose-controls hidden">
-                  <button id="transpose-down-btn" class="chord-step-btn" type="button" aria-label="Halbton tiefer" title="Halbton tiefer">
-                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                  </button>
-                  <span id="transpose-value" class="transpose-value">0</span>
-                  <button id="transpose-up-btn" class="chord-step-btn" type="button" aria-label="Halbton höher" title="Halbton höher">
-                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                  </button>
-                  <button id="transpose-reset-btn" class="chord-reset-btn hidden" type="button" aria-label="Transponierung zurücksetzen" title="Zurücksetzen">
-                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                      <path d="M3 3v5h5" />
-                    </svg>
-                  </button>
-                </div>
+              <button
+                id="toggle-chords-btn"
+                class="chord-pill-btn is-icon-only"
+                type="button"
+                aria-pressed="false"
+                aria-label="Akkorde aus"
+                title="Akkorde aus"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </button>
+              <div id="transpose-controls" class="transpose-controls hidden">
+                <button id="transpose-down-btn" class="chord-step-btn" type="button" aria-label="Halbton tiefer" title="Halbton tiefer">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <span id="transpose-value" class="transpose-value">0</span>
+                <button id="transpose-up-btn" class="chord-step-btn" type="button" aria-label="Halbton höher" title="Halbton höher">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <button id="transpose-reset-btn" class="chord-reset-btn hidden" type="button" aria-label="Transponierung zurücksetzen" title="Zurücksetzen">
+                  <svg viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                </button>
               </div>
+            </div>
             <pre id="song-lyrics" class="lyrics">Klicke links auf einen Song, um den Liedtext zu öffnen.</pre>
           </div>
         </div>
       </div>
     </section>
-    
-<!-- Ansicht 2b: Stern (Setliste) -->
+
+    <!-- Ansicht 3: Setliste -->
     <section id="view-setlist" class="page-view hidden" aria-label="Setliste">
       <div class="workspace">
         <aside class="sidebar">
@@ -272,10 +285,10 @@
               title="Liedtext teilen"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
-              <polyline points="16 6 12 2 8 6" />
-              <line x1="12" y1="2" x2="12" y2="15" />
-            </svg>
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+                <polyline points="16 6 12 2 8 6" />
+                <line x1="12" y1="2" x2="12" y2="15" />
+              </svg>
             </button>
           </div>
           <div class="editor-content">
@@ -283,7 +296,20 @@
               <h1 id="setlist-song-title">Wähle ein Lied aus</h1>
             </div>
             <div id="setlist-chord-toolbar" class="chord-toolbar hidden" aria-label="Akkord-Steuerung">
-              <button id="setlist-toggle-chords-btn" class="chord-pill-btn" type="button">Akkorde: Aus</button>
+              <button
+                id="setlist-toggle-chords-btn"
+                class="chord-pill-btn is-icon-only"
+                type="button"
+                aria-pressed="false"
+                aria-label="Akkorde aus"
+                title="Akkorde aus"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              </button>
               <div id="setlist-transpose-controls" class="transpose-controls hidden">
                 <button id="setlist-transpose-down-btn" class="chord-step-btn" type="button" aria-label="Halbton tiefer" title="Halbton tiefer">
                   <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -311,7 +337,7 @@
       </div>
     </section>
 
-    <!-- Ansicht 3: Zahnrad (Sheet-ID & Abschnitts-Hervorhebung) -->
+    <!-- Ansicht 4: Einstellungen (Sheet-ID & Abschnitts-Hervorhebung) -->
     <section id="view-settings" class="page-view hidden" aria-label="Einstellungen">
       <div class="settings-stack">
         <div class="page-card settings-card">
@@ -336,12 +362,14 @@
             <button id="toggle-all-section-hl-btn" class="secondary-pill-btn" type="button">Alle deaktivieren</button>
           </div>
         </div>
+
         <p id="app-credits" class="app-credits">© 2026 Enrico Rommel · Erstellt für die Jugend Lintorf</p>
         <p id="app-version" class="app-credits"></p>
       </div>
     </section>
   </main>
 
+  <!-- Untere Navigationsleiste -->
   <nav class="bottom-nav-wrap" aria-label="Hauptnavigation">
     <div class="bottom-nav">
       <button id="nav-pen" class="nav-btn" type="button" data-target="view-pen" aria-label="Stift">
@@ -372,7 +400,7 @@
     </div>
   </nav>
 
-  <!-- Popup zur Liedauswahl im Bearbeitungsmodus -->
+  <!-- Modale Dialoge -->
   <div id="pen-song-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pen-song-modal-title">
     <div id="pen-song-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog">
@@ -398,7 +426,6 @@
     </div>
   </div>
 
-  <!-- Popup für neues Lied im Bearbeitungsmodus -->
   <div id="new-song-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="new-song-modal-title">
     <div id="new-song-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog">
@@ -427,15 +454,6 @@
     </div>
   </div>
 
-    <!-- Versteckter Datei-Input für ProPresenter (.pro / .pro6) -->
-  <input
-    id="propresenter-file-input"
-    type="file"
-    accept=".pro,.pro6,application/octet-stream,text/xml"
-    class="hidden"
-  />
-
-  <!-- Popup zur Auswahl der Importquelle -->
   <div id="import-source-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="import-source-modal-title">
     <div id="import-source-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog">
@@ -449,7 +467,6 @@
         </button>
       </div>
       <div class="song-picker-list">
-        
         <button id="import-text-btn" class="song-picker-item" type="button">
           <span class="import-item-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -472,37 +489,32 @@
           </span>
           <span>ProPresenter</span>
         </button>
-        <input id="import-propresenter-input" type="file" accept=".pro" class="hidden"/>
 
         <button id="import-openlp-btn" class="song-picker-item" type="button">
-        <span class="import-item-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <span class="import-item-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="4" width="20" height="13" rx="2" />
               <path d="M8 21h8" />
               <path d="M12 17v4" />
             </svg>
-        </span>
+          </span>
           <span>OpenLP</span>
         </button>
-        <input id="openlp-file-input" type="file" accept=".xml,application/xml,text/xml" hidden />
-        
+
         <button id="import-chordpro-btn" class="song-picker-item" type="button">
           <span class="import-item-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
           </span>
           <span>ChordPro</span>
         </button>
-        <input id="import-chordpro-file-input" type="file" accept=".cho,.crd,.chordpro,.pro,.txt,text/plain" class="hidden"/>
-
       </div>
     </div>
   </div>
 
-  <!-- Popup für universellen Text-Import -->
   <div id="text-import-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="text-import-modal-title">
     <div id="text-import-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog">
@@ -520,7 +532,7 @@
         <input
           id="import-song-title-input"
           type="text"
-          placeholder="Titel eingeben (Fals er nicht oben im Text steht)"
+          placeholder="Titel eingeben (Falls er nicht oben im Text steht)"
           autocomplete="off"
         />
       </div>
@@ -540,7 +552,6 @@
     </div>
   </div>
 
-  <!-- Popup zur Farbauswahl für Abschnittstypen -->
   <div id="section-color-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="section-color-modal-title">
     <div id="section-color-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog color-modal-dialog">
@@ -557,6 +568,27 @@
     </div>
   </div>
 
+  <!-- Versteckte Datei-Inputs für Import -->
+  <input
+    id="propresenter-file-input"
+    type="file"
+    accept=".pro,.pro6,application/octet-stream,text/xml"
+    class="hidden"
+  />
+  <input
+    id="openlp-file-input"
+    type="file"
+    accept=".xml,application/xml,text/xml"
+    class="hidden"
+  />
+  <input
+    id="import-chordpro-file-input"
+    type="file"
+    accept=".cho,.crd,.chordpro,.pro,.txt,text/plain"
+    class="hidden"
+  />
+
+  <!-- Skripte -->
   <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/chords.js"></script>
