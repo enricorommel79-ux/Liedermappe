@@ -236,7 +236,11 @@ function updateChordToolbarUi() {
       valueEl.textContent = formattedSteps;
     }
     if (resetBtn) {
-      resetBtn.classList.toggle("hidden", currentTransposeSteps === 0);
+      const isZero = currentTransposeSteps === 0;
+      resetBtn.classList.remove("hidden");
+      resetBtn.hidden = false;
+      resetBtn.disabled = isZero;
+      resetBtn.classList.toggle("is-placeholder", isZero);
     }
   });
 }
@@ -266,6 +270,7 @@ chordToolbars.forEach(({ toggleBtn, downBtn, upBtn, resetBtn }) => {
     currentTransposeSteps = 0;
     updateChordToolbarUi();
     refreshLiveHighlights();
+    resetBtn.blur();
   });
 });
 

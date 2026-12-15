@@ -708,25 +708,21 @@ input[type="search"]::-webkit-search-results-decoration {
   padding: 0.25rem 0.45rem;
   box-shadow: var(--shadow-card);
   opacity: 1;
-  transform: translate(0, 0);
+  transform: translateX(0);
   transition:
     opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
 
 .transpose-controls.is-entering {
   opacity: 0;
-  transform: translate(-22px, 0);
+  transform: translateX(-22px);
 }
 
 .transpose-controls.is-closing {
   opacity: 0;
-  transform: translate(-26px, 0);
-  pointer-events: none;
-}
-
-.chord-reset-btn.is-placeholder {
-  opacity: 0;
+  transform: translateX(-26px);
   pointer-events: none;
 }
 
