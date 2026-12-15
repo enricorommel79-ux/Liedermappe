@@ -707,6 +707,34 @@ input[type="search"]::-webkit-search-results-decoration {
   border-radius: var(--radius-pill);
   padding: 0.25rem 0.45rem;
   box-shadow: var(--shadow-card);
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.transpose-controls.is-entering {
+  opacity: 0;
+  transform: translateX(-22px);
+}
+
+.transpose-controls.is-closing {
+  opacity: 0;
+  transform: translateX(-26px);
+  pointer-events: none;
+}
+
+.transpose-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.45rem;
+  box-shadow: var(--shadow-card);
 }
 
 .chord-step-btn,

@@ -230,7 +230,7 @@ function updateChordToolbarUi() {
       toggleBtn.setAttribute("title", statusLabel);
     }
     if (controls) {
-      controls.classList.toggle("hidden", !isOn);
+      setTransposeControlsVisible(controls, isOn);
     }
     if (valueEl) {
       valueEl.textContent = formattedSteps;
@@ -342,4 +342,41 @@ function syncChordBodyWithPlainBody(section, nextPlainText) {
 
   const mergedChords = mappedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   section.chordBody = songHasChords(mergedChords) ? mergedChords : "";
+}
+
+const TRANSPOSE_ANIM_MS = 220;
+const transposeHideTimers = new WeakMap();
+
+function setTransposeControlsVisible(controlsEl, visible) {
+  if (!controlsEl) return;
+
+  const existingTimer = transposeHideTimers.get(controlsEl);
+  if (existingTimer) {
+    window.clearTimeout(existingTimer);
+    transposeHideTimers.delete(controlsEl);
+  }
+
+  if (visible) {
+    controlsEl.classList.remove("hidden", "is-closing");
+    controlsEl.classList.add("is-entering");
+
+    // Nächsten Frame abwarten, damit der Browser den Startzustand (translateX(22px)) rendert
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        controlsEl.classList.remove("is-entering");
+      });
+    });
+  } else {
+    if (controlsEl.classList.contains("hidden")) return;
+    controlsEl.classList.remove("is-entering");
+    controlsEl.classList.add("is-closing");
+
+    const timerId = window.setTimeout(() => {
+      controlsEl.classList.add("hidden");
+      controlsEl.classList.remove("is-closing");
+      transposeHideTimers.delete(controlsEl);
+    }, TRANSPOSE_ANIM_MS);
+
+    transposeHideTimers.set(controlsEl, timerId);
+  }
 }
