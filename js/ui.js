@@ -898,7 +898,7 @@ function renderSongButtons(filterQuery = "") {
   if (filtered.length === 0) {
     songListEl.textContent = normalized
       ? "Kein passendes Lied gefunden."
-      : "Keine Lieder in Spalte A gefunden.";
+      : "Keine Lieder gefunden.";
     return;
   }
 
