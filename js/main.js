@@ -129,12 +129,9 @@ sectionLabelInputEl?.addEventListener("input", (e) => {
 sectionBodyTextareaEl?.addEventListener("input", (e) => {
   const section = currentSections[selectedSectionIdx];
   if (!section) return;
-  const nextValue = e.target.value;
-  if (activeChordSectionIdx !== selectedSectionIdx) {
-    syncChordBodyWithPlainBody(section, nextValue);
-  }
-  section.body = nextValue;
+  section.body = e.target.value;
 });
+
 
 sectionChordTextareaEl?.addEventListener("input", (e) => {
   const section = currentSections[selectedSectionIdx];
@@ -314,40 +311,6 @@ if (!getSavedSheetId()) {
 } else {
   navigateTo("view-home");
   loadSongs();
-}
-
-function syncChordBodyWithPlainBody(section, nextPlainText) {
-  const cleanPlain = cleanPlainLyricsText(nextPlainText);
-  const existingChordBody = String(section.chordBody || "").trim();
-
-  if (!existingChordBody) {
-    section.chordBody = "";
-    return;
-  }
-
-  const nextPlainLines = cleanPlain.split("\n");
-  const oldChordLines = existingChordBody.replace(/\r\n/g, "\n").split("\n");
-  const usedChordIndices = new Set();
-
-  const mappedLines = nextPlainLines.map((line) => {
-    if (!line) return "";
-    const normTarget = normalizeSearchText(line);
-
-    const matchIdx = oldChordLines.findIndex((cLine, cIdx) => {
-      if (usedChordIndices.has(cIdx)) return false;
-      return normalizeSearchText(cLine) === normTarget;
-    });
-
-    if (matchIdx !== -1) {
-      usedChordIndices.add(matchIdx);
-      return oldChordLines[matchIdx].trim();
-    }
-
-    return line;
-  });
-
-  const mergedChords = mappedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  section.chordBody = songHasChords(mergedChords) ? mergedChords : "";
 }
 
 const TRANSPOSE_ANIM_MS = 220;
