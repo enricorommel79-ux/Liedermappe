@@ -67,6 +67,7 @@
 html,
 body {
   touch-action: manipulation;
+  background-color: #f5f6f8;
 }
 
 body {
@@ -78,6 +79,10 @@ body {
   display: flex;
   flex-direction: column;
   -webkit-font-smoothing: antialiased;
+}
+
+.bottom-nav-wrap {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
 }
 
 .mobile-only {
