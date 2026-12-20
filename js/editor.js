@@ -1,6 +1,89 @@
 /* ==========================================================================
    BEARBEITEN-ANSICHT (EDITOR, ABSCHNITTE & SPEICHERN)
    ========================================================================== */
+async function preparePenForCurrentSheet() {
+  const sheetId = getSavedSheetId();
+  activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
+
+  const saved = getPenSessionForSheet(sheetId);
+  penSession = null;
+  isPenAuthenticated = false;
+  resetPenEditorView("");
+
+  if (saved && activeWebappUrl) {
+    penSession = saved;
+    isPenAuthenticated = true;
+  }
+
+  syncPenViewState();
+}
+
+async function handlePenLogin(event) {
+  event.preventDefault();
+  setPenLoginError("");
+
+  const sheetId = getSavedSheetId();
+  const username = String(penUsernameInputEl?.value || "").trim();
+  const password = String(penPasswordInputEl?.value || "").trim();
+
+  if (!sheetId) {
+    setPenLoginError("Kein Google Sheet ausgewählt.");
+    return;
+  }
+  if (!username || !password) {
+    setPenLoginError("Bitte Benutzername und Passwort eingeben.");
+    return;
+  }
+
+  // Link beim Anmelden immer frisch aus 'Einstellungen' (B2) ziehen
+  activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
+  if (!activeWebappUrl) {
+    setPenLoginError("Skript-Link konnte in 'Einstellungen' (B2) nicht geladen werden.");
+    return;
+  }
+
+  const submitBtn = document.getElementById("pen-login-submit-btn");
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    const res = await fetch(activeWebappUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "login", username, password }),
+    });
+
+    if (!res.ok) {
+      setPenLoginError(`Serverfehler (${res.status}) bei der Anmeldung.`);
+      return;
+    }
+
+    const rawText = await res.text();
+    let result = null;
+    try {
+      result = JSON.parse(rawText);
+    } catch (_) {
+      setPenLoginError("Ungültige Skript-Antwort (Zugriff auf 'Jeder' & neue Version prüfen).");
+      return;
+    }
+
+    if (!result || !result.ok) {
+      setPenLoginError(result?.error || "Benutzername oder Passwort falsch.");
+      return;
+    }
+
+    penSession = { username, password };
+    isPenAuthenticated = true;
+    savePenSessionForSheet(sheetId, penSession);
+    if (penPasswordInputEl) penPasswordInputEl.value = "";
+    setPenLoginError("");
+    syncPenViewState();
+  } catch (_) {
+    setPenLoginError("Verbindung zum Skript fehlgeschlagen (CORS/Netzwerk prüfen).");
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+}
+
 function syncPenSongSelectCardVisibility() {
   if (!penSongSelectCardEl) return;
   const isModalOpen = newSongModalEl && !newSongModalEl.classList.contains("hidden");
@@ -41,9 +124,6 @@ function syncPenViewState() {
   }
   if (newSongModalEl && !isPenAuthenticated) {
     newSongModalEl.classList.add("hidden");
-  }
-  if (penWebappUrlInputEl && !penWebappUrlInputEl.value) {
-    penWebappUrlInputEl.value = getSavedWebappUrl();
   }
   if (isPenAuthenticated) {
     populatePenSongSelect();
@@ -501,12 +581,17 @@ function loadSongIntoPen(title) {
   syncPenSongSelectCardVisibility();
 
   if (!song) {
+    editingSongTags = [];
+    renderEditingSongTagsChips();
     currentSections = [];
     currentOrderIndices = [];
     selectedSectionIdx = 0;
     renderArrangementChips();
     return;
   }
+
+  editingSongTags = normalizeTagList(song.tags || []);
+  renderEditingSongTagsChips();
 
   currentSections = parseSongSections(song.lyrics, song.chordLyrics);
   currentOrderIndices = currentSections.map((_, idx) => idx);
@@ -525,7 +610,10 @@ function createNewSongDraft() {
   newSongModalErrorEl?.classList.add("hidden");
   closeNewSongModal();
 
-  editingSong = { title, lyrics: "", isNew: true };
+  editingSong = { title, lyrics: "", chordLyrics: "", tags: [], isNew: true };
+  editingSongTags = [];
+  renderEditingSongTagsChips();
+
   currentSections = [
     { id: 0, label: "Vers 1", body: "" },
     { id: 1, label: "Chorus", body: "" },
@@ -535,24 +623,6 @@ function createNewSongDraft() {
   setPenStatus(`Neues Lied „${title}“ vorbereitet. Abschnitte anpassen und speichern.`);
   syncPenSongSelectCardVisibility();
   renderArrangementChips();
-}
-
-function handlePenLogin(event) {
-  event.preventDefault();
-  setPenLoginError("");
-
-  const url = (penWebappUrlInputEl?.value || "").trim();
-  if (!url) {
-    setPenLoginError("Bitte die Google Apps Script Web-App-URL eingeben.");
-    penWebappUrlInputEl?.focus();
-    return;
-  }
-
-  activeWebappUrl = url;
-  isPenAuthenticated = true;
-  saveWebappUrl(url);
-  savePenAuthState(true);
-  syncPenViewState();
 }
 
 function resetPenEditorView(statusMessage = "") {
@@ -582,17 +652,35 @@ async function handleDeleteCurrentSong() {
   );
   if (!confirmed) return;
 
+  const sheetId = getSavedSheetId();
   const targetTitle = editingSong.title;
   const wasNew = Boolean(editingSong.isNew);
 
-  if (!wasNew && isPenAuthenticated && activeWebappUrl) {
+  if (!wasNew && isPenAuthenticated && penSession?.username && penSession?.password) {
+    activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
+    if (!activeWebappUrl) {
+      setPenStatus("Skript-Link konnte in 'Einstellungen' (B2) nicht geladen werden.", true);
+      return;
+    }
+
     try {
-      await fetch(activeWebappUrl, {
+      const res = await fetch(activeWebappUrl, {
         method: "POST",
-        mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "delete", title: targetTitle }),
+        body: JSON.stringify({
+          action: "delete",
+          username: penSession.username,
+          password: penSession.password,
+          title: targetTitle,
+        }),
       });
+      if (res.ok) {
+        const result = await res.json().catch(() => null);
+        if (result && result.ok === false) {
+          setPenStatus(result.error || "Löschen im Sheet abgelehnt.", true);
+          return;
+        }
+      }
     } catch (err) {
       console.warn("Lösch-Request an Web-App fehlgeschlagen:", err);
     }
@@ -619,11 +707,19 @@ async function handleDeleteCurrentSong() {
 }
 
 async function handleSaveOrderToSheet() {
-  if (!isPenAuthenticated || !activeWebappUrl) {
+  const sheetId = getSavedSheetId();
+  activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
+
+  if (!isPenAuthenticated || !penSession?.username || !penSession?.password || !activeWebappUrl) {
     isPenAuthenticated = false;
-    savePenAuthState(false);
+    penSession = null;
+    if (sheetId) savePenSessionForSheet?.(sheetId, null);
     syncPenViewState();
-    setPenLoginError("Bitte zuerst die Web-App-URL eingeben.");
+    setPenLoginError(
+      !activeWebappUrl
+        ? "Skript-Link konnte in 'Einstellungen' (B2) nicht geladen werden."
+        : "Bitte zuerst mit Benutzername und Passwort anmelden."
+    );
     return;
   }
 
@@ -633,6 +729,7 @@ async function handleSaveOrderToSheet() {
   }
 
   const { lyrics: arrangedLyrics, chordLyrics: arrangedChordLyrics } = buildArrangedLyricsTexts();
+  const savedTags = normalizeTagList(editingSongTags);
 
   if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = true;
   if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = true;
@@ -640,37 +737,50 @@ async function handleSaveOrderToSheet() {
   setPenStatus("In Sheet übertragen...");
 
   try {
-    await Promise.all([
+    const [res] = await Promise.all([
       fetch(activeWebappUrl, {
         method: "POST",
-        mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "save",
+          username: penSession.username,
+          password: penSession.password,
           title: editingSong.title,
           lyrics: arrangedLyrics,
           chordLyrics: arrangedChordLyrics,
+          tags: savedTags,
         }),
       }),
       new Promise((resolve) => window.setTimeout(resolve, 400)),
     ]);
 
+    if (!res.ok) {
+      throw new Error(`Serverfehler (${res.status}) beim Speichern.`);
+    }
+
+    const result = await res.json().catch(() => null);
+    if (result && result.ok === false) {
+      throw new Error(result.error || "Speichern im Sheet abgelehnt.");
+    }
+
+    const targetLower = editingSong.title.toLowerCase();
+
     editingSong.lyrics = arrangedLyrics;
     editingSong.chordLyrics = arrangedChordLyrics;
+    editingSong.tags = savedTags.slice();
     editingSong.isNew = false;
 
-    const existingSong = allSongs.find(
-      (s) => s.title.toLowerCase() === editingSong.title.toLowerCase()
-    );
-
+    const existingSong = allSongs.find((s) => s.title.toLowerCase() === targetLower);
     if (existingSong) {
       existingSong.lyrics = arrangedLyrics;
       existingSong.chordLyrics = arrangedChordLyrics;
+      existingSong.tags = savedTags.slice();
     } else {
       allSongs.push({
         title: editingSong.title,
         lyrics: arrangedLyrics,
         chordLyrics: arrangedChordLyrics,
+        tags: savedTags.slice(),
       });
       allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
@@ -679,19 +789,20 @@ async function handleSaveOrderToSheet() {
       updatePenPickerLabel(editingSong.title);
     }
 
-    if (activeSong && activeSong.title.toLowerCase() === editingSong.title.toLowerCase()) {
+    renderTagFilterPopover?.();
+
+    if (activeSong && activeSong.title.toLowerCase() === targetLower) {
       activeSong.lyrics = arrangedLyrics;
       activeSong.chordLyrics = arrangedChordLyrics;
+      activeSong.tags = savedTags.slice();
       updateChordToolbarUi?.();
       renderHighlightedLyrics(getDisplayLyricsForSong(activeSong));
     }
 
-    if (
-      activeSetlistSong &&
-      activeSetlistSong.title.toLowerCase() === editingSong.title.toLowerCase()
-    ) {
+    if (activeSetlistSong && activeSetlistSong.title.toLowerCase() === targetLower) {
       activeSetlistSong.lyrics = arrangedLyrics;
       activeSetlistSong.chordLyrics = arrangedChordLyrics;
+      activeSetlistSong.tags = savedTags.slice();
       updateChordToolbarUi?.();
       renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(activeSetlistSong));
     }
@@ -707,4 +818,106 @@ async function handleSaveOrderToSheet() {
     if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = false;
     if (deleteSongBtn) deleteSongBtn.disabled = false;
   }
+}
+
+function normalizeTagList(tags) {
+  const seen = new Set();
+  const out = [];
+  (Array.isArray(tags) ? tags : []).forEach((raw) => {
+    const clean = String(raw || "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !seen.has(key)) {
+      seen.add(key);
+      out.push(clean);
+    }
+  });
+  return out;
+}
+
+function renderEditingSongTagsChips() {
+  if (!editingSongTagsChipsEl) return;
+  editingSongTagsChipsEl.innerHTML = "";
+
+  if (!editingSongTags.length) {
+    const empty = document.createElement("span");
+    empty.className = "field-hint";
+    empty.textContent = "Keine Tags zugewiesen.";
+    editingSongTagsChipsEl.appendChild(empty);
+    return;
+  }
+
+  editingSongTags.forEach((tag) => {
+    const chip = document.createElement("span");
+    chip.className = "tag-chip-btn is-selected";
+    chip.textContent = tag;
+    editingSongTagsChipsEl.appendChild(chip);
+  });
+}
+
+function renderSongTagsModalList() {
+  if (!songTagsModalListEl) return;
+  const available = getAllAvailableTags(allSongs);
+  const combined = normalizeTagList([...available, ...Array.from(draftSongTags)]);
+  songTagsModalListEl.innerHTML = "";
+
+  if (!combined.length) {
+    const empty = document.createElement("span");
+    empty.className = "field-hint";
+    empty.textContent = "Noch keine Tags vorhanden – erstelle oben den ersten Tag.";
+    songTagsModalListEl.appendChild(empty);
+    return;
+  }
+
+  combined.forEach((tag) => {
+    const key = tag.toLowerCase();
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tag-chip-btn";
+    btn.textContent = tag;
+    btn.classList.toggle("is-selected", draftSongTags.has(key));
+    btn.addEventListener("click", () => {
+      if (draftSongTags.has(key)) draftSongTags.delete(key);
+      else draftSongTags.add(key);
+      renderSongTagsModalList();
+    });
+    songTagsModalListEl.appendChild(btn);
+  });
+}
+
+function openSongTagsModal() {
+  if (!editingSong || !songTagsModalEl) return;
+  draftSongTags = new Set(editingSongTags.map((t) => t.toLowerCase()));
+  if (newSongTagInputEl) newSongTagInputEl.value = "";
+  renderSongTagsModalList();
+  songTagsModalEl.classList.remove("hidden");
+  window.setTimeout(() => newSongTagInputEl?.focus(), 30);
+}
+
+function closeSongTagsModal() {
+  songTagsModalEl?.classList.add("hidden");
+}
+
+function addNewTagToDraft() {
+  const raw = String(newSongTagInputEl?.value || "");
+  const parts = parseSongTags(raw);
+  if (!parts.length) return;
+  parts.forEach((tag) => draftSongTags.add(tag.toLowerCase()));
+  editingSongTags = normalizeTagList([...editingSongTags, ...parts]);
+  if (newSongTagInputEl) newSongTagInputEl.value = "";
+  renderSongTagsModalList();
+}
+
+function applySongTagsFromModal() {
+  const available = getAllAvailableTags(allSongs);
+  const labelByKey = new Map();
+  normalizeTagList([...available, ...editingSongTags]).forEach((t) => {
+    labelByKey.set(t.toLowerCase(), t);
+  });
+
+  editingSongTags = Array.from(draftSongTags)
+    .map((key) => labelByKey.get(key) || key)
+    .sort((a, b) => a.localeCompare(b, "de", { sensitivity: "base" }));
+
+  renderEditingSongTagsChips();
+  closeSongTagsModal();
 }

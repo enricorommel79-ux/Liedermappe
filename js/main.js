@@ -17,6 +17,28 @@ navButtons.forEach((btn) => {
   });
 });
 
+tagFilterBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  openTagFilterModal();
+  tagFilterBtn.setAttribute("aria-expanded", "true");
+});
+
+tagFilterModalCloseBtn?.addEventListener("click", () => {
+  closeTagFilterModal();
+  tagFilterBtn?.setAttribute("aria-expanded", "false");
+});
+
+tagFilterModalBackdropEl?.addEventListener("click", () => {
+  closeTagFilterModal();
+  tagFilterBtn?.setAttribute("aria-expanded", "false");
+});
+
+tagFilterClearBtn?.addEventListener("click", () => {
+  selectedTags.clear();
+  renderTagFilterPopover();
+  renderSongButtons(songSearchEl ? songSearchEl.value : "");
+});
+
 songSearchEl?.addEventListener("input", (e) => renderSongButtons(e.target.value));
 backBtn?.addEventListener("click", closeMobileSong);
 setlistBackBtn?.addEventListener("click", closeMobileSetlistSong);
@@ -57,8 +79,13 @@ copyAppsScriptBtn?.addEventListener("click", async () => {
 
 penLoginFormEl?.addEventListener("submit", handlePenLogin);
 penLogoutBtn?.addEventListener("click", () => {
+  const sheetId = getSavedSheetId();
+  penSession = null;
   isPenAuthenticated = false;
-  savePenAuthState(false);
+  savePenSessionForSheet(sheetId, null);
+  if (penUsernameInputEl) penUsernameInputEl.value = "";
+  if (penPasswordInputEl) penPasswordInputEl.value = "";
+  setPenLoginError("");
   resetPenEditorView("");
   syncPenViewState();
 });
@@ -158,6 +185,24 @@ deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
 cancelSheetEditBtn?.addEventListener("click", () => resetPenEditorView(""));
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
 
+// Tags-Popup (Bearbeiten-Ansicht)
+editSongTagsBtn?.addEventListener("click", () => {
+  if (!editingSong) return;
+  openSongTagsModal();
+});
+
+songTagsModalCloseBtn?.addEventListener("click", closeSongTagsModal);
+songTagsModalBackdropEl?.addEventListener("click", closeSongTagsModal);
+addSongTagBtn?.addEventListener("click", addNewTagToDraft);
+applySongTagsBtn?.addEventListener("click", applySongTagsFromModal);
+
+newSongTagInputEl?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    addNewTagToDraft();
+  }
+});
+
 // Escape schließt offene Popups
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
@@ -171,6 +216,11 @@ document.addEventListener("keydown", (event) => {
     closeNewSongModal();
   } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
     closePenSongModal();
+  } else if (tagFilterModalEl && !tagFilterModalEl.classList.contains("hidden")) {
+    closeTagFilterModal();
+    tagFilterBtn?.setAttribute("aria-expanded", "false");
+  } else if (songTagsModalEl && !songTagsModalEl.classList.contains("hidden")) {
+    closeSongTagsModal();
   }
 });
 
@@ -311,6 +361,7 @@ if (!getSavedSheetId()) {
 } else {
   navigateTo("view-home");
   loadSongs();
+  preparePenForCurrentSheet?.();
 }
 
 const TRANSPOSE_ANIM_MS = 220;

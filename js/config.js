@@ -15,7 +15,7 @@ const DOWNLOAD_TIMEOUT_MS = 15000;
 const DOWNLOAD_COOLDOWN_MS = 30000;
 const STORAGE_KEY_CACHED_CSV = "liedermappe_cached_csv_v1";
 
-const APP_VERSION_NAME = "2.1.0";
+const APP_VERSION_NAME = "3.0.0";
 
 // Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
 // Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"
@@ -89,15 +89,33 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
 
     const data = JSON.parse(e.postData.contents);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheets()[0];
+    const songSheet = ss.getSheets()[0]; // LiederDatenbank
     const action = String(data.action || "save").trim().toLowerCase();
 
-    // 1. Setliste in Zelle D1 (Zeile 1, Spalte 4) speichern oder leeren
+    const username = String(data.username || "").trim();
+    const password = String(data.password || "").trim();
+    const isValidUser = verifyCredentials_(ss, username, password);
+
+    // 0. Login prüfen (temporäre Diagnose)
+    // 0. Login prüfen
+    if (action === "login") {
+      if (!isValidUser) {
+        return jsonResponse({ ok: false, error: "Benutzername oder Passwort falsch." });
+      }
+      return jsonResponse({ ok: true, action: "login", username: username });
+    }
+
+    // Schreibende Aktionen nur mit gültigen Zugangsdaten erlauben
+    if (!isValidUser) {
+      return jsonResponse({ ok: false, error: "Nicht autorisiert. Bitte erneut anmelden." });
+    }
+
+    // 1. Setliste in Zelle D1 speichern
     if (action === "setlist") {
       const titles = Array.isArray(data.titles)
         ? data.titles.map((t) => String(t || "").trim()).filter(Boolean)
         : [];
-      sheet.getRange(1, 4).setValue(titles.join(", "));
+      songSheet.getRange(1, 4).setValue(titles.join(", "));
       return jsonResponse({ ok: true, action: "setlist", count: titles.length });
     }
 
@@ -106,37 +124,32 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       return jsonResponse({ ok: false, error: "Kein Liedtitel angegeben." });
     }
 
-    const lastRow = sheet.getLastRow();
+    const lastRow = songSheet.getLastRow();
     let matchedRowIndex = -1;
 
     if (lastRow >= 2) {
-      const titlesRange = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      const titlesRange = songSheet.getRange(2, 1, lastRow - 1, 1).getValues();
       const targetLower = songTitle.toLowerCase();
-
       for (let i = 0; i < titlesRange.length; i++) {
-        const currentTitle = String(titlesRange[i][0] || "").trim();
-        if (currentTitle.toLowerCase() === targetLower) {
+        if (String(titlesRange[i][0] || "").trim().toLowerCase() === targetLower) {
           matchedRowIndex = i + 2;
           break;
         }
       }
     }
 
-    // 2. Lied in Spalte A bis C komplett loeschen (Spalte D bleibt unberuehrt)
+    // 2. Lied löschen (inkl. Tags in Spalte D)
     if (action === "delete") {
       if (matchedRowIndex !== -1) {
-        const rangeAC = sheet.getRange(matchedRowIndex, 1, 1, 3);
-        rangeAC.clearContent();
-        rangeAC.deleteCells(SpreadsheetApp.Dimension.ROWS);
+        const rangeAD = songSheet.getRange(matchedRowIndex, 1, 1, 4);
+        rangeAD.clearContent();
+        rangeAD.deleteCells(SpreadsheetApp.Dimension.ROWS);
         return jsonResponse({ ok: true, action: "delete", title: songTitle });
       }
       return jsonResponse({ ok: false, error: "Lied im Sheet nicht gefunden." });
     }
 
-    // 3. Lied speichern:
-    // Spalte A (1) = Titel
-    // Spalte B (2) = bereinigter Liedtext (ohne Akkorde)
-    // Spalte C (3) = Akkordliedtext (mit [Akkord]-Tags)
+    // 3. Lied speichern / bearbeiten
     const rawLyrics = String(data.lyrics || "");
     const rawChordLyrics = data.chordLyrics !== undefined ? String(data.chordLyrics || "") : "";
 
@@ -154,22 +167,28 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       chordLyrics = "";
     }
 
+    const hasTagsField = data.tags !== undefined;
+    const tagsText = hasTagsField ? formatTagsText(data.tags) : "";
+
     if (matchedRowIndex !== -1) {
-      sheet.getRange(matchedRowIndex, 1).setValue(songTitle);
-      sheet.getRange(matchedRowIndex, 2).setValue(plainLyrics);
-      sheet.getRange(matchedRowIndex, 3).setValue(chordLyrics);
+      songSheet.getRange(matchedRowIndex, 1).setValue(songTitle);
+      songSheet.getRange(matchedRowIndex, 2).setValue(plainLyrics);
+      songSheet.getRange(matchedRowIndex, 3).setValue(chordLyrics);
+      if (hasTagsField) {
+        songSheet.getRange(matchedRowIndex, 4).setValue(tagsText);
+      }
       return jsonResponse({
         ok: true,
         action: "update",
         row: matchedRowIndex,
         title: songTitle,
+        tags: hasTagsField ? tagsText : String(songSheet.getRange(matchedRowIndex, 4).getValue() || ""),
       });
     }
 
-    // Naechste freie Zeile in Spalte A ermitteln (ab Zeile 2)
     let targetRow = 2;
     if (lastRow >= 2) {
-      const colAValues = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+      const colAValues = songSheet.getRange(2, 1, lastRow - 1, 1).getValues();
       let lastSongRow = 1;
       for (let i = 0; i < colAValues.length; i++) {
         if (String(colAValues[i][0] || "").trim() !== "") {
@@ -179,25 +198,22 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       targetRow = lastSongRow + 1;
     }
 
-    sheet.getRange(targetRow, 1).setValue(songTitle);
-    sheet.getRange(targetRow, 2).setValue(plainLyrics);
-    sheet.getRange(targetRow, 3).setValue(chordLyrics);
+    songSheet.getRange(targetRow, 1).setValue(songTitle);
+    songSheet.getRange(targetRow, 2).setValue(plainLyrics);
+    songSheet.getRange(targetRow, 3).setValue(chordLyrics);
+    songSheet.getRange(targetRow, 4).setValue(tagsText);
 
     return jsonResponse({
       ok: true,
       action: "create",
       row: targetRow,
       title: songTitle,
+      tags: tagsText,
     });
   } catch (err) {
-    return jsonResponse({
-      ok: false,
-      error: err && err.message ? err.message : String(err),
-    });
+    return jsonResponse({ ok: false, error: err && err.message ? err.message : String(err) });
   } finally {
-    try {
-      lock.releaseLock();
-    } catch (_) {}
+    try { lock.releaseLock(); } catch (_) {}
   }
 }
 
@@ -205,41 +221,78 @@ function doGet() {
   return jsonResponse({ ok: true, service: "Liedermappe Apps Script Web-App" });
 }
 
+function verifyCredentials_(ss, username, password) {
+  const user = String(username || "").trim();
+  const pass = String(password || "").trim();
+  if (!user || !pass) return false;
+
+  const sheets = [
+    ss.getSheetByName("Benutzer"),
+    ss.getSheetByName("Einstellungen"),
+  ].filter(Boolean);
+
+  for (let s = 0; s < sheets.length; s++) {
+    const sheet = sheets[s];
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) continue;
+
+    const rows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    const matched = rows.some((row) => {
+      const rowUser = String(row[0] || "").trim();
+      const rowPass = String(row[1] || "").trim();
+      if (!rowUser || rowUser.toLowerCase() === "benutzer" || rowUser.endsWith(":")) {
+        return false;
+      }
+      return rowUser === user && rowPass === pass;
+    });
+
+    if (matched) return true;
+  }
+
+  return false;
+}
+
+function formatTagsText(rawTags) {
+  const parts = Array.isArray(rawTags)
+    ? rawTags
+    : String(rawTags || "").split(/[,;]/);
+
+  const seen = new Set();
+  const cleaned = [];
+
+  for (let i = 0; i < parts.length; i++) {
+    const tag = String(parts[i] || "").trim();
+    const key = tag.toLowerCase();
+    if (tag && !seen.has(key)) {
+      seen.add(key);
+      cleaned.push(tag);
+    }
+  }
+
+  return cleaned.join(", ");
+}
+
 function hasChords(text) {
-  return /\[[A-GH][#b]?(?:m|maj|min|sus|dim|aug|add|\d|\/[A-GH][#b]?)*\]/.test(
-    String(text || "")
-  );
+  return /\[[A-GH][#b]?(?:m|maj|min|sus|dim|aug|add|\d|\/[A-GH][#b]?)*\]/.test(String(text || ""));
 }
 
 function cleanPlainLyrics(text) {
-  const withoutChords = String(text || "")
-    .replace(/\[[^\]]+\]/g, "")
-    .replace(/\r\n/g, "\n");
-
+  const withoutChords = String(text || "").replace(/\[[^\]]+\]/g, "").replace(/\r\n/g, "\n");
   const lines = withoutChords.split("\n").map((line) => {
-    let cleaned = line
-      .replace(/^\s*[-–—]+\s*/, "")
-      .replace(/[ \t]{2,}/g, " ")
-      .trim();
-
-    cleaned = cleaned.replace(/^[-–—•·]+\s*/, "").trim();
-    return cleaned;
+    let cleaned = line.replace(/^\s*[-–—]+\s*/, "").replace(/[ \t]{2,}/g, " ").trim();
+    return cleaned.replace(/^[-–—•·]+\s*/, "").trim();
   });
-
   const compacted = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const isEmpty = line === "";
-    const prevIsEmpty = compacted.length > 0 && compacted[compacted.length - 1] === "";
-    if (isEmpty && prevIsEmpty) continue;
+    if (line === "" && compacted.length > 0 && compacted[compacted.length - 1] === "") continue;
     compacted.push(line);
   }
-
   return compacted.join("\n").replace(/^\n+|\n+$/g, "");
 }
 
 function jsonResponse(payload) {
-  return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(
-    ContentService.MimeType.JSON
-  );
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
 }`;

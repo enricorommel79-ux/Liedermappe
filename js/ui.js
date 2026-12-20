@@ -10,9 +10,18 @@ const pageViews = {
   "view-settings": document.getElementById("view-settings"),
 };
 
-// Liederliste & Liedtext
+//Liedersuche, Liederliste & Liedtext
+
+const tagFilterBtn = document.getElementById("tag-filter-btn");
+const tagFilterModalEl = document.getElementById("tag-filter-modal");
+const tagFilterModalBackdropEl = document.getElementById("tag-filter-modal-backdrop");
+const tagFilterModalCloseBtn = document.getElementById("tag-filter-modal-close");
+const tagFilterListEl = document.getElementById("tag-filter-list");
+const tagFilterClearBtn = document.getElementById("tag-filter-clear-btn");
+
 const songListEl = document.getElementById("song-list");
 const songSearchEl = document.getElementById("song-search");
+
 const lyricsViewEl = document.getElementById("lyrics-view");
 const backBtn = document.getElementById("back-btn");
 const shareSongBtn = document.getElementById("share-song-btn");
@@ -89,6 +98,11 @@ const importOpenLpBtn = document.getElementById("import-openlp-btn");
 const openlpFileInputEl = document.getElementById("openlp-file-input");
 
 // Bearbeiten: Abschnitts-Editor & Aktionen
+const PEN_SESSION_MAP_KEY = "liedermappe_pen_session_map_v1";
+const SHEET_SCRIPT_URL_MAP_KEY = "liedermappe_sheet_script_url_map_v1";
+const penUsernameInputEl = document.getElementById("pen-username-input");
+const penPasswordInputEl = document.getElementById("pen-password-input");
+
 const editingSongTitleEl = document.getElementById("editing-song-title");
 const arrangementBarEl = document.getElementById("arrangement-bar");
 const arrangementChipsEl = document.getElementById("arrangement-chips");
@@ -104,6 +118,16 @@ const saveSheetOrderBtn = document.getElementById("save-sheet-order-btn");
 const sectionChordPanelEl = document.getElementById("section-chord-panel");
 const sectionChordTextareaEl = document.getElementById("section-chord-textarea");
 
+const editingSongTagsChipsEl = document.getElementById("editing-song-tags-chips");
+const editSongTagsBtn = document.getElementById("edit-song-tags-btn");
+const songTagsModalEl = document.getElementById("song-tags-modal");
+const songTagsModalBackdropEl = document.getElementById("song-tags-modal-backdrop");
+const songTagsModalCloseBtn = document.getElementById("song-tags-modal-close");
+const newSongTagInputEl = document.getElementById("new-song-tag-input");
+const addSongTagBtn = document.getElementById("add-song-tag-btn");
+const songTagsModalListEl = document.getElementById("song-tags-modal-list");
+const applySongTagsBtn = document.getElementById("apply-song-tags-btn");
+
 // Laufzeit-Zustand
 let allSongs = [];
 let activeSong = null;
@@ -111,8 +135,13 @@ let activeSetlistSong = null;
 let isClosingSong = false;
 let isClosingSetlistSong = false;
 let sectionColorState = loadSectionColorState();
+let selectedTags = new Set();
+let editingSongTags = [];
+let draftSongTags = new Set();
 
-let activeWebappUrl = getSavedWebappUrl();
+let activeWebappUrl = "";
+let penSession = null; // { username, password }
+
 let isPenAuthenticated = getSavedPenAuth() && Boolean(activeWebappUrl);
 let setlistTitles = loadSavedSetlist();
 let setlistSyncVersion = 0;
@@ -126,6 +155,81 @@ let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
 let activeChordSectionIdx = null;
 let downloadCooldownUntil = 0;
+
+function getPenSessionForSheet(sheetId) {
+  const id = String(sheetId || "").trim();
+  if (!id) return null;
+  try {
+    const map = JSON.parse(localStorage.getItem(PEN_SESSION_MAP_KEY) || "{}");
+    const entry = map[id];
+    if (entry && entry.username && entry.password) {
+      return { username: String(entry.username), password: String(entry.password) };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function savePenSessionForSheet(sheetId, session) {
+  const id = String(sheetId || "").trim();
+  if (!id) return;
+  try {
+    const map = JSON.parse(localStorage.getItem(PEN_SESSION_MAP_KEY) || "{}");
+    if (session && session.username && session.password) {
+      map[id] = { username: session.username, password: session.password };
+    } else {
+      delete map[id];
+    }
+    localStorage.setItem(PEN_SESSION_MAP_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function clearCachedScriptUrlForSheet(sheetId) {
+  const cleanId = String(sheetId || "").trim();
+  if (!cleanId) return;
+  try {
+    const map = JSON.parse(localStorage.getItem(SHEET_SCRIPT_URL_MAP_KEY) || "{}");
+    delete map[cleanId];
+    localStorage.setItem(SHEET_SCRIPT_URL_MAP_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+async function resolveScriptUrlForSheet(sheetId, forceRefresh = false) {
+  const cleanId = String(sheetId || "").trim();
+  if (!cleanId) return "";
+
+  if (forceRefresh) {
+    clearCachedScriptUrlForSheet(cleanId);
+  }
+
+  const url =
+    `https://docs.google.com/spreadsheets/d/${encodeURIComponent(cleanId)}` +
+    `/gviz/tq?tqx=out:json&sheet=${encodeURIComponent("Einstellungen")}&t=${Date.now()}`;
+
+  try {
+    const res = await fetch(url);
+    const raw = await res.text();
+    const urlMatch = raw.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
+
+    if (urlMatch) {
+      const scriptUrl = urlMatch[0];
+      const map = JSON.parse(localStorage.getItem(SHEET_SCRIPT_URL_MAP_KEY) || "{}");
+      map[cleanId] = scriptUrl;
+      localStorage.setItem(SHEET_SCRIPT_URL_MAP_KEY, JSON.stringify(map));
+      return scriptUrl;
+    }
+  } catch (err) {
+    console.warn("Konnte Skript-Link nicht aus 'Einstellungen' laden:", err);
+  }
+
+  if (forceRefresh) return "";
+
+  try {
+    const map = JSON.parse(localStorage.getItem(SHEET_SCRIPT_URL_MAP_KEY) || "{}");
+    return String(map[cleanId] || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
 
 function createChordBadgeElement() {
   const chordBadge = document.createElement("span");
@@ -871,15 +975,76 @@ function scoreSongSearchMatch(song, rawQuery) {
   return 0;
 }
 
+function parseSongTags(rawColD) {
+  return String(rawColD || "")
+    .split(/[,;|]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+function getAllAvailableTags(songs) {
+  const map = new Map();
+  (songs || []).forEach((song) => {
+    (song.tags || []).forEach((tag) => {
+      const key = tag.toLowerCase();
+      if (!map.has(key)) map.set(key, tag);
+    });
+  });
+  return Array.from(map.values()).sort((a, b) =>
+    a.localeCompare(b, "de", { sensitivity: "base" })
+  );
+}
+
+function matchesSelectedTags(song) {
+  if (selectedTags.size === 0) return true;
+  const songTagKeys = new Set((song.tags || []).map((t) => t.toLowerCase()));
+  return Array.from(selectedTags).every((reqKey) => songTagKeys.has(reqKey));
+}
+
+function renderTagFilterPopover() {
+  if (!tagFilterListEl) return;
+
+  const tags = getAllAvailableTags(allSongs);
+  tagFilterListEl.innerHTML = "";
+
+  if (tags.length === 0) {
+    const empty = document.createElement("span");
+    empty.className = "song-picker-empty";
+    empty.textContent = "Keine Tags in Spalte D gefunden.";
+    tagFilterListEl.appendChild(empty);
+  } else {
+    tags.forEach((tag) => {
+      const key = tag.toLowerCase();
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "tag-chip-btn";
+      chip.textContent = tag;
+      chip.classList.toggle("is-selected", selectedTags.has(key));
+      chip.addEventListener("click", () => {
+        if (selectedTags.has(key)) selectedTags.delete(key);
+        else selectedTags.add(key);
+        renderTagFilterPopover();
+        renderSongButtons(songSearchEl ? songSearchEl.value : "");
+      });
+      tagFilterListEl.appendChild(chip);
+    });
+  }
+
+  if (tagFilterBtn) {
+    tagFilterBtn.classList.toggle("is-active", selectedTags.size > 0);
+  }
+}
+
 function getFilteredAndRankedSongs(rawQuery = "") {
   const trimmedQuery = String(rawQuery || "").trim();
   const normalized = normalizeSearchText(trimmedQuery);
+  const tagFiltered = allSongs.filter(matchesSelectedTags);
 
   if (!normalized) {
-    return allSongs.slice();
+    return tagFiltered;
   }
 
-  return allSongs
+  return tagFiltered
     .map((song) => ({ song, score: scoreSongSearchMatch(song, trimmedQuery) }))
     .filter((entry) => entry.score > 0)
     .sort((a, b) => {
@@ -900,6 +1065,7 @@ function renderSongButtons(filterQuery = "") {
       ? "Kein passendes Lied gefunden."
       : "Keine Lieder gefunden.";
     return;
+    songListEl.style.textAlign = "center";
   }
 
   filtered.forEach((song) => {
@@ -1012,16 +1178,18 @@ function applyLoadedCsvText(csvText, sheetId, baseCsvUrl, writeToCache = false) 
   setlistTitles = parseSetlistRowValue(rawCellD1);
   saveSetlistLocal(setlistTitles);
 
-  allSongs = rows
+allSongs = rows
     .slice(1)
     .filter((row) => row[0] && row[0].trim() !== "")
     .map((row) => {
       const plainCol = cleanPlainLyricsText(row[1] || "Kein Liedtext vorhanden.");
       const chordCol = String(row[2] || "").trim();
+      const tagsCol = parseSongTags(row[3] || "");
       return {
         title: row[0].trim(),
         lyrics: plainCol || "Kein Liedtext vorhanden.",
         chordLyrics: chordCol,
+        tags: tagsCol,
       };
     })
     .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
@@ -1079,6 +1247,10 @@ async function loadSongs(silent = false, force = false) {
     songListEl.textContent = "Bitte unten rechts über das Zahnrad die Sheet-ID eingeben.";
     navigateTo("view-settings");
     return;
+  }
+
+  if (force || !activeWebappUrl) {
+    preparePenForCurrentSheet?.();
   }
 
   const baseCsvUrl = buildSheetCsvUrl(sheetId, SHEET_GID);
@@ -1160,6 +1332,24 @@ async function handleSaveSheetId() {
 
   modalErrorEl?.classList.add("hidden");
   await saveSheetIdToCache(cleanId);
+
+  // Vorherigen Sheet-Bezug sofort trennen, bevor der neue Link im Hintergrund lädt
+  activeWebappUrl = "";
+  penSession = null;
+  isPenAuthenticated = false;
+  resetPenEditorView("");
+  syncPenViewState();
+
   navigateTo("view-home");
   loadSongs();
+  preparePenForCurrentSheet?.();
+}
+
+function openTagFilterModal() {
+  renderTagFilterPopover();
+  tagFilterModalEl?.classList.remove("hidden");
+}
+
+function closeTagFilterModal() {
+  tagFilterModalEl?.classList.add("hidden");
 }

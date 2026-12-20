@@ -249,4 +249,24 @@ function setupClearableInputs() {
   });
 }
 
+async function fetchScriptUrlFromSettings(sheetId) {
+  const cleanId = String(sheetId || "").trim();
+  if (!cleanId) return "";
+
+  const url =
+    `https://docs.google.com/spreadsheets/d/${encodeURIComponent(cleanId)}` +
+    `/gviz/tq?tqx=out:json&sheet=${encodeURIComponent("Einstellungen")}&t=${Date.now()}`;
+
+  const res = await fetch(url);
+  const raw = await res.text();
+  const match = raw.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?$/);
+  if (!match) return "";
+
+  const json = JSON.parse(match[1]);
+  const rows = json?.table?.rows || [];
+  // Zeile 2 (Index 1), Spalte B (Index 1)
+  const cellB2 = rows?.[1]?.c?.[1]?.v;
+  return String(cellB2 || "").trim();
+}
+
 setupClearableInputs();

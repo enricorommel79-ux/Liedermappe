@@ -42,22 +42,34 @@
           </ol>
         </div>
 
-        <form id="pen-login-form" class="page-card">
-          <h2>Anmeldung</h2>
-          <div class="pen-field-group">
-            <label for="pen-webapp-url-input" class="field-label">Google Apps Script Web-App-URL</label>
+        <form id="pen-login-form" class="pen-login-card" novalidate>
+          <div class="pen-login-field">
+            <label for="pen-username-input" class="pen-login-label">Benutzername</label>
             <input
-              id="pen-webapp-url-input"
-              type="url"
-              placeholder="https://script.../exec"
-              autocomplete="off"
-              spellcheck="false"
+              id="pen-username-input"
+              type="text"
+              class="pen-login-input"
+              autocomplete="username"
+              placeholder="Benutzername eingeben"
             />
           </div>
-          <p id="pen-login-error" class="error-text hidden"></p>
-          <div class="settings-actions">
-            <button id="pen-login-btn" type="submit">Anmelden &amp; freischalten</button>
+
+          <div class="pen-login-field">
+            <label for="pen-password-input" class="pen-login-label">Passwort</label>
+            <input
+              id="pen-password-input"
+              type="password"
+              class="pen-login-input"
+              autocomplete="current-password"
+              placeholder="Passwort eingeben"
+            />
           </div>
+
+          <p id="pen-login-error" class="pen-login-error hidden" role="alert"></p>
+
+          <button id="pen-login-submit-btn" type="submit" class="pen-login-btn">
+            Anmelden
+          </button>
         </form>
 
         <div id="pen-editor-area" class="pen-editor-area hidden">
@@ -145,7 +157,20 @@
                 ></textarea>
               </div>
             </div>
-
+            <div class="pen-field-group song-tags-editor">
+              <span class="field-label">Tags</span>
+              <div class="song-tags-toolbar">
+                <button
+                  id="edit-song-tags-btn"
+                  class="arrangement-icon-btn"
+                  type="button"
+                  aria-label="Tags verwalten"
+                  title="Tags verwalten"
+                  data-svg-icon="plus"
+                ></button>
+              </div>
+              <div id="editing-song-tags-chips" class="song-tags-chips"></div>
+            </div>
             <p id="editor-save-status" class="pen-status hidden" aria-live="polite"></p>
             <div class="editor-footer-actions">
               <button
@@ -168,7 +193,7 @@
     <section id="view-home" class="page-view active" aria-label="Lieder">
       <div class="workspace">
         <aside class="sidebar">
-          <div class="search-box">
+          <div class="search-box search-box-row">
             <input
               id="song-search"
               type="search"
@@ -176,6 +201,16 @@
               autocomplete="off"
               aria-label="Lied suchen"
             />
+            <button
+              id="tag-filter-btn"
+              class="tag-filter-btn"
+              type="button"
+              aria-label="Nach Tags filtern"
+              aria-expanded="false"
+              aria-controls="tag-filter-popover"
+              title="Nach Tags filtern"
+              data-svg-icon="filter"
+            ></button>
           </div>
           <h2>Lieder</h2>
           <div id="song-list" class="song-list">Lade Lieder...</div>
@@ -354,6 +389,34 @@
   </nav>
 
   <!-- Modale Dialoge -->
+
+  <div id="song-tags-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="song-tags-modal-title">
+  <div id="song-tags-modal-backdrop" class="song-picker-backdrop"></div>
+  <div class="song-picker-dialog">
+    <div class="song-picker-header">
+      <h2 id="song-tags-modal-title">Tags bearbeiten</h2>
+      <button id="song-tags-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
+    </div>
+
+    <div class="pen-field-group">
+      <label for="new-song-tag-input" class="field-label">Neuen Tag erstellen</label>
+      <div class="tag-create-row">
+        <input id="new-song-tag-input" type="text" placeholder="z. B. Weihnachten, Gebet" autocomplete="off" />
+        <button id="add-song-tag-btn" class="primary-pill-btn" type="button">Hinzufügen</button>
+      </div>
+    </div>
+
+    <div class="pen-field-group">
+      <span class="field-label">Bereits verwendete Tags</span>
+      <div id="song-tags-modal-list" class="tag-filter-list"></div>
+    </div>
+
+    <div class="settings-actions">
+      <button id="apply-song-tags-btn" type="button">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
   <div id="pen-song-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pen-song-modal-title">
     <div id="pen-song-modal-backdrop" class="song-picker-backdrop"></div>
     <div class="song-picker-dialog">
@@ -371,6 +434,20 @@
         />
       </div>
       <div id="pen-song-modal-list" class="song-picker-list"></div>
+    </div>
+  </div>
+
+  <div id="tag-filter-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tag-filter-modal-title">
+    <div id="tag-filter-modal-backdrop" class="song-picker-backdrop"></div>
+    <div class="song-picker-dialog">
+      <div class="song-picker-header">
+        <h2 id="tag-filter-modal-title">Tags</h2>
+        <button id="tag-filter-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
+      </div>
+      <div id="tag-filter-list" class="tag-filter-list"></div>
+      <div class="settings-actions">
+        <button id="tag-filter-clear-btn" class="secondary-pill-btn" type="button">Zurücksetzen</button>
+      </div>
     </div>
   </div>
 
