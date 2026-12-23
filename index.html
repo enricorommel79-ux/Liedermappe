@@ -179,8 +179,9 @@
                 type="button"
                 aria-label="Löschen"
                 title="Löschen"
-                data-svg-icon="close"
-              ></button>
+              >
+                <span class="danger-btn-icon" data-svg-icon="close" aria-hidden="true"></span>
+              </button>
               <button id="cancel-sheet-edit-btn" class="secondary-pill-btn" type="button">Abbrechen</button>
               <button id="save-sheet-order-btn" class="primary-pill-btn" type="button">Speichern</button>
             </div>
@@ -442,12 +443,25 @@
     <div class="song-picker-dialog">
       <div class="song-picker-header">
         <h2 id="tag-filter-modal-title">Tags</h2>
-        <button id="tag-filter-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
+        <div class="song-picker-header-actions">
+          <button
+            id="tag-filter-clear-btn"
+            class="arrangement-icon-btn tag-filter-clear"
+            type="button"
+            aria-label="Tag-Filter zurücksetzen"
+            title="Tag-Filter zurücksetzen"
+            data-svg-icon="reset"
+          ></button>
+          <button
+            id="tag-filter-modal-close"
+            class="arrangement-icon-btn"
+            type="button"
+            aria-label="Schließen"
+            data-svg-icon="close"
+          ></button>
+        </div>
       </div>
       <div id="tag-filter-list" class="tag-filter-list"></div>
-      <div class="settings-actions">
-        <button id="tag-filter-clear-btn" class="secondary-pill-btn" type="button">Zurücksetzen</button>
-      </div>
     </div>
   </div>
 

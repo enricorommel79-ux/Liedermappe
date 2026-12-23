@@ -1,5 +1,5 @@
 /* ==========================================================================
-   DOM-REFERENZEN, APP-ZUSTAND, SETLISTE, FARBEN & ANSICHTEN
+   1. DOM-REFERENZEN
    ========================================================================== */
 const pageTitleEl = document.getElementById("page-title");
 const navButtons = Array.from(document.querySelectorAll(".nav-btn[data-target]"));
@@ -10,8 +10,7 @@ const pageViews = {
   "view-settings": document.getElementById("view-settings"),
 };
 
-//Liedersuche, Liederliste & Liedtext
-
+// Liedersuche, Liederliste & Liedtext
 const tagFilterBtn = document.getElementById("tag-filter-btn");
 const tagFilterModalEl = document.getElementById("tag-filter-modal");
 const tagFilterModalBackdropEl = document.getElementById("tag-filter-modal-backdrop");
@@ -128,7 +127,9 @@ const addSongTagBtn = document.getElementById("add-song-tag-btn");
 const songTagsModalListEl = document.getElementById("song-tags-modal-list");
 const applySongTagsBtn = document.getElementById("apply-song-tags-btn");
 
-// Laufzeit-Zustand
+/* ==========================================================================
+   2. LAUFZEIT-ZUSTAND & STAR-ANIMATION-CACHE
+   ========================================================================== */
 let allSongs = [];
 let activeSong = null;
 let activeSetlistSong = null;
@@ -155,6 +156,60 @@ let autoSyncTimerId = null;
 let activeColorPickerTypeId = null;
 let activeChordSectionIdx = null;
 let downloadCooldownUntil = 0;
+
+const pendingStarAnim = new Map();
+
+function applyStarAnimation(el, animClass) {
+  if (!el) return;
+
+  if (el._starAnimTimeoutId) {
+    window.clearTimeout(el._starAnimTimeoutId);
+    el._starAnimTimeoutId = null;
+  }
+
+  el.classList.remove("is-popping", "is-unpopping");
+  el.style.animation = "none";
+  void el.offsetWidth;
+  el.style.animation = "";
+  el.classList.add(animClass);
+
+  el._starAnimTimeoutId = window.setTimeout(() => {
+    el.classList.remove("is-popping", "is-unpopping");
+    el.style.animation = "";
+    el._starAnimTimeoutId = null;
+  }, 420);
+}
+
+/* ==========================================================================
+   3. BOTTOM-NAV & SESSION-/SCRIPT-URL-HELFER
+   ========================================================================== */
+function syncBottomNavGlide() {
+  const nav = document.querySelector(".bottom-nav");
+  if (!nav) return;
+
+  const activeBtn = nav.querySelector(".nav-btn.is-active");
+  if (!activeBtn) {
+    nav.style.setProperty("--nav-pill-ready", "0");
+    return;
+  }
+
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  const offsetX = btnRect.left - navRect.left + (btnRect.width - activeBtn.offsetWidth) / 2;
+
+  nav.style.setProperty("--nav-pill-x", `${Math.round(offsetX)}px`);
+  nav.style.setProperty("--nav-pill-ready", "1");
+}
+
+function scheduleBottomNavGlide() {
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(syncBottomNavGlide);
+  });
+}
+
+window.addEventListener("resize", syncBottomNavGlide, { passive: true });
+window.addEventListener("load", scheduleBottomNavGlide, { once: true });
+document.addEventListener("DOMContentLoaded", scheduleBottomNavGlide);
 
 function getPenSessionForSheet(sheetId) {
   const id = String(sheetId || "").trim();
@@ -231,6 +286,9 @@ async function resolveScriptUrlForSheet(sheetId, forceRefresh = false) {
   }
 }
 
+/* ==========================================================================
+   4. SETLISTE & SYNC
+   ========================================================================== */
 function createChordBadgeElement() {
   const chordBadge = document.createElement("span");
   chordBadge.className = "song-chord-icon";
@@ -245,7 +303,6 @@ function songHasAnyChords(song) {
   return Boolean(String(song.chordLyrics || "").trim() || songHasChords(song.lyrics));
 }
 
-// Setliste
 function normalizeSetlistTitles(list) {
   const seen = new Set();
   const result = [];
@@ -312,7 +369,7 @@ async function syncSetlistChange(nextTitles, statusMessage = "") {
     setSetlistStatus(statusMessage, false);
   }
 
-  if (!isPenAuthenticated || !activeWebappUrl) {
+  if (!isPenAuthenticated || !activeWebappUrl || !penSession?.username || !penSession?.password) {
     return true;
   }
 
@@ -321,20 +378,24 @@ async function syncSetlistChange(nextTitles, statusMessage = "") {
       method: "POST",
       mode: "no-cors",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "setlist", titles: cleaned }),
+      body: JSON.stringify({
+        action: "setlist",
+        username: penSession.username,
+        password: penSession.password,
+        titles: cleaned,
+      }),
     });
     return true;
   } catch (err) {
     if (currentVersion === setlistSyncVersion) {
-      console.warn("Setliste konnte nicht in D1 gespeichert werden:", err);
-      setSetlistStatus("Hinweis: Sheet-Sync in D1 fehlgeschlagen, lokal gespeichert.", true);
+      console.warn("Setliste konnte nicht im Sheet gespeichert werden:", err);
+      setSetlistStatus("Hinweis: Sheet-Sync fehlgeschlagen, lokal gespeichert.", true);
     }
     return false;
   }
 }
 
 function toggleSongInSetlist(title) {
-  if (!isPenAuthenticated) return;
   const cleanTitle = String(title || "").trim();
   if (!cleanTitle) return;
 
@@ -347,7 +408,6 @@ function toggleSongInSetlist(title) {
 }
 
 function removeSongFromSetlist(title) {
-  if (!isPenAuthenticated) return;
   const cleanTitle = String(title || "").trim();
   if (!cleanTitle) return;
 
@@ -357,7 +417,9 @@ function removeSongFromSetlist(title) {
   syncSetlistChange(nextTitles, "");
 }
 
-// Abschnitts-Farben & Hervorhebung
+/* ==========================================================================
+   5. ABSCHNITTS-FARBEN & HERVORHEBUNG
+   ========================================================================== */
 function buildDefaultSectionColorState() {
   const colors = {};
   SECTION_TYPE_DEFS.forEach((def) => {
@@ -413,12 +475,7 @@ function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstL
     .replace(/[:\-–—]+$/, "")
     .trim();
 
-  if (
-    !trimmed ||
-    trimmed.length > 40 ||
-    trimmed.endsWith(",") ||
-    trimmed.endsWith(".")
-  ) {
+  if (!trimmed || trimmed.length > 40 || trimmed.endsWith(",") || trimmed.endsWith(".")) {
     return false;
   }
 
@@ -434,12 +491,8 @@ function isRecognizedSectionHeading(line, prevLine = "", nextLine = "", isFirstL
 
 function renderHighlightedLyricsInto(targetEl, lyricsText) {
   const rawText = String(lyricsText || "");
-  const preparedText = showChordsEnabled
-    ? rawText
-    : filterChordOnlyLinesForPlainView(rawText);
-  const effectiveText = showChordsEnabled
-    ? rawText
-    : stripChordsFromText(preparedText);
+  const preparedText = showChordsEnabled ? rawText : filterChordOnlyLinesForPlainView(rawText);
+  const effectiveText = showChordsEnabled ? rawText : stripChordsFromText(preparedText);
 
   if (targetEl) {
     targetEl.classList.toggle("has-chords", showChordsEnabled && songHasChords(rawText));
@@ -451,7 +504,6 @@ function renderHighlightedLyricsInto(targetEl, lyricsText) {
   }
 
   const rawLines = effectiveText.replace(/\r\n/g, "\n").split("\n");
-
   const lines = showChordsEnabled
     ? rawLines
     : rawLines.filter((line, idx) => {
@@ -563,8 +615,9 @@ function openSectionColorModal(typeDef) {
 }
 
 function closeSectionColorModal() {
-  sectionColorModalEl?.classList.add("hidden");
-  activeColorPickerTypeId = null;
+  closeAnimatedModal(sectionColorModalEl, () => {
+    activeColorPickerTypeId = null;
+  });
 }
 
 function renderSectionColorsSettings() {
@@ -598,14 +651,14 @@ function renderSectionColorsSettings() {
   });
 
   if (toggleAllSectionHlBtn) {
-    toggleAllSectionHlBtn.textContent = sectionColorState.enabled
-      ? "Deaktivieren"
-      : "Aktivieren";
+    toggleAllSectionHlBtn.textContent = sectionColorState.enabled ? "Deaktivieren" : "Aktivieren";
     toggleAllSectionHlBtn.classList.toggle("is-disabled-state", !sectionColorState.enabled);
   }
 }
 
-// Navigation, Sheet-Import & Ansichten
+/* ==========================================================================
+   6. NAVIGATION & ANSICHTEN (SONGS / SETLISTE / MOBILE)
+   ========================================================================== */
 function resetSongSelection() {
   activeSong = null;
   isClosingSong = false;
@@ -617,7 +670,7 @@ function resetSetlistSelection() {
   activeSetlistSong = null;
   isClosingSetlistSong = false;
   setlistSongListEl?.querySelectorAll(".song-btn").forEach((btn) => btn.classList.remove("active"));
-  shareSongBtn?.classList.remove("hidden");
+  setlistShareSongBtn?.classList.remove("hidden");
 }
 
 function navigateTo(viewId) {
@@ -649,50 +702,7 @@ function navigateTo(viewId) {
   }
 
   syncPenViewState();
-}
-
-function buildSheetCsvUrl(sheetId, gid = "") {
-  const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId.trim())}/export?format=csv`;
-  return gid.trim() ? `${base}&gid=${encodeURIComponent(gid.trim())}` : base;
-}
-
-function parseCSV(text) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let insideQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const nextChar = text[i + 1];
-
-    if (char === '"') {
-      if (insideQuotes && nextChar === '"') {
-        cell += '"';
-        i++;
-      } else {
-        insideQuotes = !insideQuotes;
-      }
-    } else if (char === "," && !insideQuotes) {
-      row.push(cell);
-      cell = "";
-    } else if ((char === "\r" || char === "\n") && !insideQuotes) {
-      if (char === "\r" && nextChar === "\n") i++;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-    } else {
-      cell += char;
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-
-  return rows;
+  scheduleBottomNavGlide();
 }
 
 function openSong(song) {
@@ -714,10 +724,13 @@ function openSong(song) {
 
     const editorContentEl = lyricsViewEl.querySelector(".editor-content");
     if (editorContentEl) editorContentEl.scrollTop = 0;
+    lyricsViewEl.scrollTop = 0;
 
     window.setTimeout(() => {
       lyricsViewEl.classList.remove("song-opening");
     }, 260);
+
+    pushSongHistoryState("home"); // <-- hier
   }
 }
 
@@ -740,10 +753,13 @@ function openSetlistSong(song) {
 
     const editorContentEl = setlistLyricsViewEl.querySelector(".editor-content");
     if (editorContentEl) editorContentEl.scrollTop = 0;
+    setlistLyricsViewEl.scrollTop = 0;
 
     window.setTimeout(() => {
       setlistLyricsViewEl.classList.remove("song-opening");
     }, 260);
+
+    pushSongHistoryState("setlist");
   }
 }
 
@@ -776,6 +792,85 @@ function closeMobileSetlistSong() {
     isClosingSetlistSong = false;
   }, 220);
 }
+
+const SONG_HISTORY_KEY = "liedermappeSongView";
+let songHistoryDepth = 0;
+let suppressPopstateClose = false;
+
+function isMobileSongViewOpen() {
+  return window.matchMedia("(max-width: 1024px)").matches;
+}
+
+function getOpenSongViewType() {
+  if (!isMobileSongViewOpen()) return null;
+  if (setlistLyricsViewEl?.classList.contains("open") && !isClosingSetlistSong) {
+    return "setlist";
+  }
+  if (lyricsViewEl?.classList.contains("open") && !isClosingSong) {
+    return "home";
+  }
+  return null;
+}
+
+function pushSongHistoryState(viewType) {
+  if (!isMobileSongViewOpen() || !window.history?.pushState) return;
+  try {
+    const nextDepth = songHistoryDepth + 1;
+    window.history.pushState(
+      { [SONG_HISTORY_KEY]: viewType, depth: nextDepth },
+      "",
+      window.location.href
+    );
+    songHistoryDepth = nextDepth;
+  } catch (_) {}
+}
+
+function closeActiveSongFromHistory() {
+  const openType = getOpenSongViewType();
+  if (openType === "setlist") {
+    closeMobileSetlistSong();
+    return true;
+  }
+  if (openType === "home") {
+    closeMobileSong();
+    return true;
+  }
+  return false;
+}
+
+function handleBackButtonClick(viewType) {
+  if (songHistoryDepth > 0 && window.history?.back) {
+    songHistoryDepth = Math.max(0, songHistoryDepth - 1);
+    window.history.back();
+    return;
+  }
+  if (viewType === "setlist") closeMobileSetlistSong();
+  else closeMobileSong();
+}
+
+window.addEventListener("popstate", () => {
+  if (suppressPopstateClose) {
+    suppressPopstateClose = false;
+    return;
+  }
+  songHistoryDepth = Math.max(0, songHistoryDepth - 1);
+  closeActiveSongFromHistory();
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target?.tagName;
+  const isTyping =
+    tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable;
+  if (isTyping) return;
+
+  const openType = getOpenSongViewType();
+  if (!openType) return;
+
+  if (e.key === "Escape" || (e.altKey && e.key === "ArrowLeft") || e.key === "Backspace") {
+    e.preventDefault();
+    handleBackButtonClick(openType);
+  }
+});
 
 function renderSetlistView() {
   if (!setlistSongListEl) return;
@@ -819,37 +914,36 @@ function renderSetlistView() {
       btn.appendChild(createChordBadgeElement());
     }
 
-    if (isPenAuthenticated) {
-      const removeSpan = document.createElement("span");
-      removeSpan.className = "setlist-remove-icon";
-      removeSpan.setAttribute("role", "button");
-      removeSpan.setAttribute("tabindex", "0");
-      removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
-      removeSpan.title = "Aus Setliste entfernen";
-      removeSpan.innerHTML = getSvgIcon("close");
+    const removeSpan = document.createElement("span");
+    removeSpan.className = "setlist-remove-icon";
+    removeSpan.setAttribute("role", "button");
+    removeSpan.setAttribute("tabindex", "0");
+    removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
+    removeSpan.title = "Aus Setliste entfernen";
+    removeSpan.innerHTML = getSvgIcon("close");
 
-      removeSpan.addEventListener("click", (e) => {
+    removeSpan.addEventListener("click", (e) => {
+      e.stopPropagation();
+      removeSongFromSetlist(song.title);
+    });
+
+    removeSpan.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
         e.stopPropagation();
         removeSongFromSetlist(song.title);
-      });
+      }
+    });
 
-      removeSpan.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          removeSongFromSetlist(song.title);
-        }
-      });
-
-      btn.appendChild(removeSpan);
-    }
-
+    btn.appendChild(removeSpan);
     btn.addEventListener("click", () => openSetlistSong(song));
     setlistSongListEl.appendChild(btn);
   });
 }
 
-// Intelligente Liedersuche
+/* ==========================================================================
+   7. SUCHE, TAG-FILTER & LIEDERLISTE
+   ========================================================================== */
 function normalizeSearchText(text) {
   return stripChordsFromText(text)
     .toLowerCase()
@@ -873,11 +967,7 @@ function levenshteinDistance(a, b) {
     let current = i;
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      const nextVal = Math.min(
-        prev[j] + 1,
-        current + 1,
-        prev[j - 1] + cost
-      );
+      const nextVal = Math.min(prev[j] + 1, current + 1, prev[j - 1] + cost);
       prev[j - 1] = current;
       current = nextVal;
     }
@@ -1064,9 +1154,11 @@ function renderSongButtons(filterQuery = "") {
     songListEl.textContent = normalized
       ? "Kein passendes Lied gefunden."
       : "Keine Lieder gefunden.";
-    return;
     songListEl.style.textAlign = "center";
+    return;
   }
+
+  songListEl.style.textAlign = "";
 
   filtered.forEach((song) => {
     const btn = document.createElement("button");
@@ -1096,15 +1188,44 @@ function renderSongButtons(filterQuery = "") {
       starSpan.classList.toggle("is-starred", isStarred);
       starSpan.setAttribute("role", "button");
       starSpan.setAttribute("tabindex", "0");
-      starSpan.setAttribute("aria-label", isStarred ? "Aus Setliste entfernen" : "Zur Setliste hinzufügen");
+      starSpan.setAttribute(
+        "aria-label",
+        isStarred ? "Aus Setliste entfernen" : "Zur Setliste hinzufügen"
+      );
       starSpan.setAttribute("aria-pressed", String(isStarred));
-      starSpan.title = isStarred ? "In Setliste (klicken zum Entfernen)" : "Zur Setliste hinzufügen";
+      starSpan.title = isStarred
+        ? "In Setliste (klicken zum Entfernen)"
+        : "Zur Setliste hinzufügen";
       starSpan.innerHTML = getSvgIcon("star");
+
+      const titleKey = song.title.trim().toLowerCase();
+      const pendingAnim = pendingStarAnim.get(titleKey);
+      if (pendingAnim && Date.now() - pendingAnim.ts < 1500) {
+        pendingStarAnim.delete(titleKey);
+        window.requestAnimationFrame(() => applyStarAnimation(starSpan, pendingAnim.animClass));
+      }
 
       const handleStarAction = (e) => {
         e.preventDefault();
         e.stopPropagation();
+
+        const willAdd = !isSongInSetlist(song.title);
+        const animClass = willAdd ? "is-popping" : "is-unpopping";
+
+        pendingStarAnim.set(titleKey, { animClass, ts: Date.now() });
         toggleSongInSetlist(song.title);
+
+        window.requestAnimationFrame(() => {
+          const entry = pendingStarAnim.get(titleKey);
+          if (!entry) return;
+          pendingStarAnim.delete(titleKey);
+
+          const currentStar =
+            Array.from(songListEl.querySelectorAll(".song-btn"))
+              .find((el) => el.dataset.title === song.title)
+              ?.querySelector(".song-star-icon") || starSpan;
+          applyStarAnimation(currentStar, entry.animClass);
+        });
       };
 
       starSpan.addEventListener("click", handleStarAction);
@@ -1116,9 +1237,55 @@ function renderSongButtons(filterQuery = "") {
 
       btn.appendChild(starSpan);
     }
-
     songListEl.appendChild(btn);
   });
+}
+
+/* ==========================================================================
+   8. CSV-CACHE, LADEN & SHEET-SPEICHERN
+   ========================================================================== */
+function buildSheetCsvUrl(sheetId, gid = "") {
+  const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId.trim())}/export?format=csv`;
+  return gid.trim() ? `${base}&gid=${encodeURIComponent(gid.trim())}` : base;
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let insideQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const nextChar = text[i + 1];
+
+    if (char === '"') {
+      if (insideQuotes && nextChar === '"') {
+        cell += '"';
+        i++;
+      } else {
+        insideQuotes = !insideQuotes;
+      }
+    } else if (char === "," && !insideQuotes) {
+      row.push(cell);
+      cell = "";
+    } else if ((char === "\r" || char === "\n") && !insideQuotes) {
+      if (char === "\r" && nextChar === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+
+  return rows;
 }
 
 function saveCsvBackupLocal(sheetId, csvText) {
@@ -1178,7 +1345,7 @@ function applyLoadedCsvText(csvText, sheetId, baseCsvUrl, writeToCache = false) 
   setlistTitles = parseSetlistRowValue(rawCellD1);
   saveSetlistLocal(setlistTitles);
 
-allSongs = rows
+  allSongs = rows
     .slice(1)
     .filter((row) => row[0] && row[0].trim() !== "")
     .map((row) => {
@@ -1221,10 +1388,7 @@ allSongs = rows
       activeSetlistSong = updatedSetlistSong;
       updateChordToolbarUi?.();
       setlistSongTitleEl.textContent = updatedSetlistSong.title;
-      renderHighlightedLyricsInto(
-        setlistSongLyricsEl,
-        getDisplayLyricsForSong(updatedSetlistSong)
-      );
+      renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(updatedSetlistSong));
     } else {
       resetSetlistSelection();
       setlistSongTitleEl.textContent = "Wähle ein Lied aus";
@@ -1257,7 +1421,6 @@ async function loadSongs(silent = false, force = false) {
   const now = Date.now();
   const inCooldown = !force && now < downloadCooldownUntil;
 
-  // Wenn offline oder im Cooldown: direkt Offline-Daten ziehen
   if (!navigator.onLine || inCooldown) {
     const offlineCsv = await readOfflineCsv(sheetId, baseCsvUrl);
     if (offlineCsv) {
@@ -1297,12 +1460,10 @@ async function loadSongs(silent = false, force = false) {
       throw new Error("Sheet ist nicht öffentlich lesbar oder ID ist falsch.");
     }
 
-    // Erfolgreich geladen -> Cooldown zurücksetzen
     downloadCooldownUntil = 0;
     applyLoadedCsvText(csvText, sheetId, baseCsvUrl, true);
   } catch (error) {
     window.clearTimeout(timeoutId);
-    // Cooldown nach Timeout (15s) oder Fehler setzen
     downloadCooldownUntil = Date.now() + DOWNLOAD_COOLDOWN_MS;
 
     const offlineCsv = await readOfflineCsv(sheetId, baseCsvUrl);
@@ -1333,7 +1494,6 @@ async function handleSaveSheetId() {
   modalErrorEl?.classList.add("hidden");
   await saveSheetIdToCache(cleanId);
 
-  // Vorherigen Sheet-Bezug sofort trennen, bevor der neue Link im Hintergrund lädt
   activeWebappUrl = "";
   penSession = null;
   isPenAuthenticated = false;
@@ -1351,5 +1511,69 @@ function openTagFilterModal() {
 }
 
 function closeTagFilterModal() {
-  tagFilterModalEl?.classList.add("hidden");
+  closeAnimatedModal(tagFilterModalEl);
+}
+
+function getModalCloseTargetOffset(modalEl, dialogEl) {
+  if (!modalEl || !dialogEl) return { x: 150, y: -180 };
+
+  const closeBtn = modalEl.querySelector(
+    '[id$="-close"], .modal-close-btn, .song-picker-close-btn, [data-close-modal]'
+  );
+  const dialogRect = dialogEl.getBoundingClientRect();
+
+  if (!closeBtn) {
+    return {
+      x: Math.round(dialogRect.width * 0.35),
+      y: -Math.round(dialogRect.height * 0.4),
+    };
+  }
+
+  const btnRect = closeBtn.getBoundingClientRect();
+  const dialogCenterX = dialogRect.left + dialogRect.width / 2;
+  const dialogCenterY = dialogRect.top + dialogRect.height / 2;
+  const btnCenterX = btnRect.left + btnRect.width / 2;
+  const btnCenterY = btnRect.top + btnRect.height / 2;
+
+  return {
+    x: Math.round(btnCenterX - dialogCenterX),
+    y: Math.round(btnCenterY - dialogCenterY),
+  };
+}
+
+const modalCloseTimers = new WeakMap();
+
+function openAnimatedModal(modalEl) {
+  if (!modalEl) return;
+  const prevTimer = modalCloseTimers.get(modalEl);
+  if (prevTimer) {
+    window.clearTimeout(prevTimer);
+    modalCloseTimers.delete(modalEl);
+  }
+  modalEl.classList.remove("is-closing", "hidden");
+}
+
+function closeAnimatedModal(modalEl, onAfterClose = null, durationMs = 340) {
+  if (!modalEl) return;
+
+  if (modalEl.classList.contains("hidden")) {
+    onAfterClose?.();
+    return;
+  }
+
+  if (modalEl.classList.contains("is-closing")) return;
+
+  const prevTimer = modalCloseTimers.get(modalEl);
+  if (prevTimer) window.clearTimeout(prevTimer);
+
+  modalEl.classList.add("is-closing");
+
+  const timerId = window.setTimeout(() => {
+    modalEl.classList.remove("is-closing");
+    modalEl.classList.add("hidden");
+    modalCloseTimers.delete(modalEl);
+    onAfterClose?.();
+  }, durationMs);
+
+  modalCloseTimers.set(modalEl, timerId);
 }

@@ -15,7 +15,7 @@ const DOWNLOAD_TIMEOUT_MS = 15000;
 const DOWNLOAD_COOLDOWN_MS = 30000;
 const STORAGE_KEY_CACHED_CSV = "liedermappe_cached_csv_v1";
 
-const APP_VERSION_NAME = "3.0.0";
+const APP_VERSION_NAME = "3.1.0";
 
 // Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
 // Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"

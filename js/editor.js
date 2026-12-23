@@ -98,12 +98,106 @@ function setPenLoginError(message) {
   penLoginErrorEl.classList.toggle("hidden", !message);
 }
 
-function setPenStatus(message, isError = false) {
+const penStatusFadeTimers = new WeakMap();
+const penStatusClearTimers = new WeakMap();
+
+const PEN_STATUS_VISIBLE_MS = 3500; // Sichtbar bevor Ausblenden startet
+const PEN_STATUS_FADE_MS = 360;     // Dauer des sanften Ein-/Ausblendens
+
+function clearPenStatusTimers(el) {
+  if (!el) return;
+  const fadeId = penStatusFadeTimers.get(el);
+  if (fadeId) {
+    window.clearTimeout(fadeId);
+    penStatusFadeTimers.delete(el);
+  }
+  const clearId = penStatusClearTimers.get(el);
+  if (clearId) {
+    window.clearTimeout(clearId);
+    penStatusClearTimers.delete(el);
+  }
+}
+
+function showStatusSmooth(el) {
+  if (!el) return;
+  el.classList.remove("hidden", "is-progress-fade", "is-visible");
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      el.classList.add("is-visible");
+    });
+  });
+}
+
+function ensurePenStatusStructure(el) {
+  if (!el) return null;
+  let inner = el.querySelector(":scope > .pen-status-inner");
+  if (!inner) {
+    inner = document.createElement("div");
+    inner.className = "pen-status-inner";
+    const label = document.createElement("span");
+    label.className = "pen-status-label";
+    inner.appendChild(label);
+    el.innerHTML = "";
+    el.appendChild(inner);
+  }
+  let label = inner.querySelector(":scope > .pen-status-label");
+  if (!label) {
+    label = document.createElement("span");
+    label.className = "pen-status-label";
+    inner.innerHTML = "";
+    inner.appendChild(label);
+  }
+  return { inner, label };
+}
+
+function setPenStatus(message, isError = false, options = {}) {
+  const autoHideMs =
+    typeof options.autoHideMs === "number" ? options.autoHideMs : PEN_STATUS_VISIBLE_MS;
+
   [penStatusEl, editorSaveStatusEl].forEach((el) => {
     if (!el) return;
-    el.textContent = message || "";
-    el.classList.toggle("is-error", Boolean(message && isError));
-    el.classList.toggle("hidden", !message);
+    clearPenStatusTimers(el);
+
+    const parts = ensurePenStatusStructure(el);
+    if (!parts) return;
+
+    el.classList.remove("hidden", "is-progress-half", "is-progress-full", "is-progress-fade");
+
+    if (!message) {
+      el.classList.remove("is-open", "is-error", "is-visible");
+      const clearId = window.setTimeout(() => {
+        if (!el.classList.contains("is-open")) {
+          parts.label.textContent = "";
+        }
+      }, PEN_STATUS_FADE_MS);
+      penStatusClearTimers.set(el, clearId);
+      return;
+    }
+
+    parts.label.textContent = message;
+    el.classList.toggle("is-error", Boolean(isError));
+
+    window.requestAnimationFrame(() => {
+      el.classList.add("is-open", "is-visible");
+    });
+
+    if (autoHideMs > 0) {
+      const fadeId = window.setTimeout(() => {
+        el.classList.remove("is-open", "is-visible");
+        el.classList.add("is-progress-fade");
+
+        const clearId = window.setTimeout(() => {
+          if (!el.classList.contains("is-open")) {
+            parts.label.textContent = "";
+            el.classList.remove("is-error", "is-progress-fade");
+          }
+        }, PEN_STATUS_FADE_MS);
+
+        penStatusClearTimers.set(el, clearId);
+      }, autoHideMs);
+
+      penStatusFadeTimers.set(el, fadeId);
+    }
   });
 }
 
@@ -647,11 +741,6 @@ async function handleDeleteCurrentSong() {
     return;
   }
 
-  const confirmed = window.confirm(
-    `Bist du sicher, dass du „${editingSong.title}“ löschen möchtest?`
-  );
-  if (!confirmed) return;
-
   const sheetId = getSavedSheetId();
   const targetTitle = editingSong.title;
   const wasNew = Boolean(editingSong.isNew);
@@ -731,10 +820,44 @@ async function handleSaveOrderToSheet() {
   const { lyrics: arrangedLyrics, chordLyrics: arrangedChordLyrics } = buildArrangedLyricsTexts();
   const savedTags = normalizeTagList(editingSongTags);
 
+  const setSaveProgressBar = (state, message) => {
+    if (!editorSaveStatusEl) return;
+    clearPenStatusTimers(editorSaveStatusEl);
+
+    const parts = ensurePenStatusStructure(editorSaveStatusEl);
+    if (!parts) return;
+
+    editorSaveStatusEl.classList.remove(
+      "hidden",
+      "is-error",
+      "is-progress-half",
+      "is-progress-full",
+      "is-progress-fade"
+    );
+    parts.label.textContent = message;
+
+    if (state === "half") {
+      editorSaveStatusEl.classList.add("is-progress-half");
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          editorSaveStatusEl.classList.add("is-open", "is-visible");
+        });
+      });
+    } else if (state === "full") {
+      editorSaveStatusEl.classList.add("is-progress-full", "is-open", "is-visible");
+    } else if (state === "fade") {
+      editorSaveStatusEl.classList.add("is-progress-full", "is-progress-fade");
+      editorSaveStatusEl.classList.remove("is-open", "is-visible");
+    }
+  };
+
   if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = true;
   if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = true;
   if (deleteSongBtn) deleteSongBtn.disabled = true;
-  setPenStatus("In Sheet übertragen...");
+
+  // 1. Auf 50 % laden beim Übertragen (fließend einblenden)
+  setSaveProgressBar("half", "In Sheet übertragen...");
+  let saveSucceeded = false;
 
   try {
     const [res] = await Promise.all([
@@ -810,13 +933,30 @@ async function handleSaveOrderToSheet() {
     isCreatingNewSong = false;
     closeNewSongModal();
     renderArrangementChips();
-    setPenStatus("Gespeichert! Alle Nutzer sehen nun die neue Version.");
+
+    // 2. Auf 100 % füllen, 1 Sekunde halten und fließend ausblenden
+    saveSucceeded = true;
+    setSaveProgressBar("full", "Gespeichert! Alle Nutzer sehen nun die neue Version.");
+
+    const fadeId = window.setTimeout(() => {
+      setSaveProgressBar("fade", "Gespeichert! Alle Nutzer sehen nun die neue Version.");
+      const clearId = window.setTimeout(() => {
+        setPenStatus("");
+        if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = false;
+        if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = false;
+        if (deleteSongBtn) deleteSongBtn.disabled = false;
+      }, PEN_STATUS_FADE_MS);
+      penStatusClearTimers.set(editorSaveStatusEl, clearId);
+    }, 1000);
+    penStatusFadeTimers.set(editorSaveStatusEl, fadeId);
   } catch (err) {
     setPenStatus(err.message || "Fehler beim Speichern im Sheet.", true);
   } finally {
-    if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = false;
-    if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = false;
-    if (deleteSongBtn) deleteSongBtn.disabled = false;
+    if (!saveSucceeded) {
+      if (saveSheetOrderBtn) saveSheetOrderBtn.disabled = false;
+      if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = false;
+      if (deleteSongBtn) deleteSongBtn.disabled = false;
+    }
   }
 }
 

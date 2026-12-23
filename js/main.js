@@ -181,7 +181,38 @@ resetArrangementBtn?.addEventListener("click", () => {
   setPenStatus("Auf aktuelle Sheet-Reihenfolge zurückgesetzt.");
 });
 
-deleteSongBtn?.addEventListener("click", handleDeleteCurrentSong);
+// Hold-to-Confirm für den Löschen-Button
+const DELETE_HOLD_MS = 1200;
+let deleteHoldTimerId = null;
+
+function cancelDeleteHold() {
+  if (deleteHoldTimerId) {
+    window.clearTimeout(deleteHoldTimerId);
+    deleteHoldTimerId = null;
+  }
+  deleteSongBtn?.classList.remove("is-holding");
+}
+
+function startDeleteHold(e) {
+  if (!deleteSongBtn || deleteSongBtn.disabled || !editingSong) return;
+  if (e.type === "pointerdown" && e.button !== 0) return;
+
+  cancelDeleteHold();
+  deleteSongBtn.classList.add("is-holding");
+
+  deleteHoldTimerId = window.setTimeout(() => {
+    deleteHoldTimerId = null;
+    deleteSongBtn.classList.remove("is-holding");
+    handleDeleteCurrentSong();
+  }, DELETE_HOLD_MS);
+}
+
+deleteSongBtn?.addEventListener("pointerdown", startDeleteHold);
+deleteSongBtn?.addEventListener("pointerup", cancelDeleteHold);
+deleteSongBtn?.addEventListener("pointerleave", cancelDeleteHold);
+deleteSongBtn?.addEventListener("pointercancel", cancelDeleteHold);
+deleteSongBtn?.addEventListener("contextmenu", (e) => e.preventDefault());
+
 cancelSheetEditBtn?.addEventListener("click", () => resetPenEditorView(""));
 saveSheetOrderBtn?.addEventListener("click", handleSaveOrderToSheet);
 
