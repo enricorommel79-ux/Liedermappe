@@ -914,28 +914,31 @@ function renderSetlistView() {
       btn.appendChild(createChordBadgeElement());
     }
 
-    const removeSpan = document.createElement("span");
-    removeSpan.className = "setlist-remove-icon";
-    removeSpan.setAttribute("role", "button");
-    removeSpan.setAttribute("tabindex", "0");
-    removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
-    removeSpan.title = "Aus Setliste entfernen";
-    removeSpan.innerHTML = getSvgIcon("close");
+    if (isPenAuthenticated) {
+      const removeSpan = document.createElement("span");
+      removeSpan.className = "setlist-remove-icon";
+      removeSpan.setAttribute("role", "button");
+      removeSpan.setAttribute("tabindex", "0");
+      removeSpan.setAttribute("aria-label", `${song.title} aus Setliste entfernen`);
+      removeSpan.title = "Aus Setliste entfernen";
+      removeSpan.innerHTML = getSvgIcon("close");
 
-    removeSpan.addEventListener("click", (e) => {
-      e.stopPropagation();
-      removeSongFromSetlist(song.title);
-    });
-
-    removeSpan.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
+      removeSpan.addEventListener("click", (e) => {
         e.stopPropagation();
         removeSongFromSetlist(song.title);
-      }
-    });
+      });
 
-    btn.appendChild(removeSpan);
+      removeSpan.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          removeSongFromSetlist(song.title);
+        }
+      });
+
+      btn.appendChild(removeSpan);
+    }
+
     btn.addEventListener("click", () => openSetlistSong(song));
     setlistSongListEl.appendChild(btn);
   });
