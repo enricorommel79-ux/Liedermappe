@@ -582,7 +582,7 @@ input[type="search"]::-webkit-search-results-decoration {
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
-  color: var(--text-primary);
+  color: var(--text-secondary);
   box-shadow: var(--shadow-card);
   display: inline-flex;
   align-items: center;
