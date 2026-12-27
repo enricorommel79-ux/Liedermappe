@@ -1,6 +1,14 @@
 /* ==========================================================================
-   BEARBEITEN-ANSICHT (EDITOR, ABSCHNITTE & SPEICHERN)
+   BEARBEITEN-ANSICHT (EDITOR, ABSCHNITTE, ARRANGEMENTS & SPEICHERN)
    ========================================================================== */
+let arrangementModalEl = null;
+let arrangementModalBackdropEl = null;
+let arrangementModalCloseBtn = null;
+let arrangementNameInputEl = null;
+let saveArrangementPresetBtn = null;
+let arrangementPresetsListEl = null;
+let arrangementPresetsBtnEl = null;
+
 async function preparePenForCurrentSheet() {
   const sheetId = getSavedSheetId();
   activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
@@ -35,7 +43,6 @@ async function handlePenLogin(event) {
     return;
   }
 
-  // Link beim Anmelden immer frisch aus 'Einstellungen' (B2) ziehen
   activeWebappUrl = await resolveScriptUrlForSheet(sheetId, true);
   if (!activeWebappUrl) {
     setPenLoginError("Skript-Link konnte in 'Einstellungen' (B2) nicht geladen werden.");
@@ -101,8 +108,8 @@ function setPenLoginError(message) {
 const penStatusFadeTimers = new WeakMap();
 const penStatusClearTimers = new WeakMap();
 
-const PEN_STATUS_VISIBLE_MS = 3500; // Sichtbar bevor Ausblenden startet
-const PEN_STATUS_FADE_MS = 360;     // Dauer des sanften Ein-/Ausblendens
+const PEN_STATUS_VISIBLE_MS = 3500;
+const PEN_STATUS_FADE_MS = 360;
 
 function clearPenStatusTimers(el) {
   if (!el) return;
@@ -116,16 +123,6 @@ function clearPenStatusTimers(el) {
     window.clearTimeout(clearId);
     penStatusClearTimers.delete(el);
   }
-}
-
-function showStatusSmooth(el) {
-  if (!el) return;
-  el.classList.remove("hidden", "is-progress-fade", "is-visible");
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      el.classList.add("is-visible");
-    });
-  });
 }
 
 function ensurePenStatusStructure(el) {
@@ -228,12 +225,13 @@ function syncPenViewState() {
 }
 
 function closeNewSongModal() {
-  newSongModalEl?.classList.add("hidden");
-  newSongModalErrorEl?.classList.add("hidden");
-  if (!editingSong) {
-    isCreatingNewSong = false;
-  }
-  syncPenSongSelectCardVisibility();
+  closeAnimatedModal(newSongModalEl, () => {
+    newSongModalErrorEl?.classList.add("hidden");
+    if (!editingSong) {
+      isCreatingNewSong = false;
+    }
+    syncPenSongSelectCardVisibility();
+  });
 }
 
 function openNewSongMode() {
@@ -250,7 +248,7 @@ function openNewSongMode() {
   if (newSongTitleInputEl) {
     newSongTitleInputEl.value = "";
   }
-  newSongModalEl?.classList.remove("hidden");
+  openAnimatedModal(newSongModalEl);
   syncPenSongSelectCardVisibility();
   window.setTimeout(() => {
     newSongTitleInputEl?.focus();
@@ -305,14 +303,14 @@ function openPenSongModal() {
   if (!penSongModalEl) return;
   if (penSongModalSearchEl) penSongModalSearchEl.value = "";
   renderPenSongModalList("");
-  penSongModalEl.classList.remove("hidden");
+  openAnimatedModal(penSongModalEl);
   window.setTimeout(() => {
     penSongModalSearchEl?.focus();
   }, 30);
 }
 
 function closePenSongModal() {
-  penSongModalEl?.classList.add("hidden");
+  closeAnimatedModal(penSongModalEl);
 }
 
 function populatePenSongSelect() {
@@ -352,17 +350,19 @@ function buildArrangedLyricsTexts() {
     };
   }
 
-  const lyrics = currentOrderIndices
+  const visibleIndices = currentOrderIndices.filter((idx) => !currentSections[idx]?.hidden);
+
+  const lyrics = visibleIndices
     .map((idx) => syncSectionText(currentSections[idx], false))
     .filter((t) => t.length > 0)
     .join("\n\n");
 
-  const hasAnyChords = currentOrderIndices.some((idx) =>
+  const hasAnyChords = visibleIndices.some((idx) =>
     songHasChords(currentSections[idx]?.chordBody || "")
   );
 
   const chordLyrics = hasAnyChords
-    ? currentOrderIndices
+    ? visibleIndices
         .map((idx) => syncSectionText(currentSections[idx], true))
         .filter((t) => t.length > 0)
         .join("\n\n")
@@ -387,6 +387,7 @@ function parseSongSections(lyricsText, chordLyricsText = "") {
       label: sec.label,
       body: cleanBody,
       chordBody,
+      hidden: false,
     };
   });
 }
@@ -413,6 +414,7 @@ function parseRawSections(rawText, keepChords) {
         label: normalizeProLabel(trimmed.replace(/[:\-–—]+$/, "").trim(), sections.length),
         bodyLines: [],
         body: "",
+        hidden: false,
       };
     } else if (current) {
       current.bodyLines.push(line);
@@ -422,6 +424,7 @@ function parseRawSections(rawText, keepChords) {
         label: `Teil ${sections.length + 1}`,
         bodyLines: [line],
         body: "",
+        hidden: false,
       };
     }
   }
@@ -433,16 +436,6 @@ function parseRawSections(rawText, keepChords) {
   }
 
   return sections.filter((s) => (s.label || s.body).length > 0);
-}
-
-function buildArrangedLyricsText() {
-  if (!currentSections.length || !currentOrderIndices.length) {
-    return editingSong ? editingSong.lyrics : "";
-  }
-  return currentOrderIndices
-    .map((idx) => syncSectionText(currentSections[idx]))
-    .filter((t) => t.length > 0)
-    .join("\n\n");
 }
 
 function renderSectionEditorPanel() {
@@ -508,9 +501,12 @@ function renderArrangementChips() {
     const section = currentSections[sectionIdx];
     if (!section) return;
 
+    const isHidden = Boolean(section.hidden);
+
     const chip = document.createElement("div");
     chip.className = "arrangement-chip";
     chip.classList.toggle("is-selected", sectionIdx === selectedSectionIdx);
+    chip.classList.toggle("is-section-hidden", isHidden);
 
     const hlColor = getSectionHighlightColor(section.label);
     if (hlColor) {
@@ -554,6 +550,23 @@ function renderArrangementChips() {
         } else {
           sectionBodyTextareaEl?.focus();
         }
+      },
+    });
+
+    const visibilityBtn = createChipActionButton({
+      className: "chip-visibility-btn",
+      title: isHidden ? "Abschnitt einblenden" : "Abschnitt ausblenden",
+      ariaLabel: `${section.label || `Teil ${sectionIdx + 1}`} ${isHidden ? "einblenden" : "ausblenden"}`,
+      isActive: isHidden,
+      iconName: isHidden ? "eyeOff" : "eye",
+      onClick: (e) => {
+        e.stopPropagation();
+        section.hidden = !section.hidden;
+        if (section.hidden && activeChordSectionIdx === sectionIdx) {
+          activeChordSectionIdx = null;
+        }
+        renderArrangementChips();
+        renderSectionEditorPanel();
       },
     });
 
@@ -622,7 +635,7 @@ function renderArrangementChips() {
 
     const actionsWrap = document.createElement("div");
     actionsWrap.className = "chip-actions";
-    actionsWrap.append(chordBtn, upBtn, downBtn, dupBtn, delBtn);
+    actionsWrap.append(chordBtn, visibilityBtn, upBtn, downBtn, dupBtn, delBtn);
 
     chip.appendChild(selectBtn);
     chip.appendChild(actionsWrap);
@@ -654,6 +667,8 @@ function handleAddNewSection() {
     id: newIdx,
     label: `Teil ${nextNumber}`,
     body: "",
+    chordBody: "",
+    hidden: false,
   });
   currentOrderIndices.push(newIdx);
   selectedSectionIdx = newIdx;
@@ -704,13 +719,13 @@ function createNewSongDraft() {
   newSongModalErrorEl?.classList.add("hidden");
   closeNewSongModal();
 
-  editingSong = { title, lyrics: "", chordLyrics: "", tags: [], isNew: true };
+  editingSong = { title, lyrics: "", chordLyrics: "", tags: [], arrangements: [], isNew: true };
   editingSongTags = [];
   renderEditingSongTagsChips();
 
   currentSections = [
-    { id: 0, label: "Vers 1", body: "" },
-    { id: 1, label: "Chorus", body: "" },
+    { id: 0, label: "Vers 1", body: "", chordBody: "", hidden: false },
+    { id: 1, label: "Chorus", body: "", chordBody: "", hidden: false },
   ];
   currentOrderIndices = [0, 1];
   selectedSectionIdx = 0;
@@ -819,6 +834,7 @@ async function handleSaveOrderToSheet() {
 
   const { lyrics: arrangedLyrics, chordLyrics: arrangedChordLyrics } = buildArrangedLyricsTexts();
   const savedTags = normalizeTagList(editingSongTags);
+  const savedArrangements = getCurrentSongArrangements();
 
   const setSaveProgressBar = (state, message) => {
     if (!editorSaveStatusEl) return;
@@ -855,7 +871,6 @@ async function handleSaveOrderToSheet() {
   if (cancelSheetEditBtn) cancelSheetEditBtn.disabled = true;
   if (deleteSongBtn) deleteSongBtn.disabled = true;
 
-  // 1. Auf 50 % laden beim Übertragen (fließend einblenden)
   setSaveProgressBar("half", "In Sheet übertragen...");
   let saveSucceeded = false;
 
@@ -872,6 +887,7 @@ async function handleSaveOrderToSheet() {
           lyrics: arrangedLyrics,
           chordLyrics: arrangedChordLyrics,
           tags: savedTags,
+          arrangements: savedArrangements,
         }),
       }),
       new Promise((resolve) => window.setTimeout(resolve, 400)),
@@ -891,6 +907,7 @@ async function handleSaveOrderToSheet() {
     editingSong.lyrics = arrangedLyrics;
     editingSong.chordLyrics = arrangedChordLyrics;
     editingSong.tags = savedTags.slice();
+    editingSong.arrangements = savedArrangements.slice();
     editingSong.isNew = false;
 
     const existingSong = allSongs.find((s) => s.title.toLowerCase() === targetLower);
@@ -898,12 +915,14 @@ async function handleSaveOrderToSheet() {
       existingSong.lyrics = arrangedLyrics;
       existingSong.chordLyrics = arrangedChordLyrics;
       existingSong.tags = savedTags.slice();
+      existingSong.arrangements = savedArrangements.slice();
     } else {
       allSongs.push({
         title: editingSong.title,
         lyrics: arrangedLyrics,
         chordLyrics: arrangedChordLyrics,
         tags: savedTags.slice(),
+        arrangements: savedArrangements.slice(),
       });
       allSongs.sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
       renderSongButtons(songSearchEl ? songSearchEl.value : "");
@@ -918,6 +937,7 @@ async function handleSaveOrderToSheet() {
       activeSong.lyrics = arrangedLyrics;
       activeSong.chordLyrics = arrangedChordLyrics;
       activeSong.tags = savedTags.slice();
+      activeSong.arrangements = savedArrangements.slice();
       updateChordToolbarUi?.();
       renderHighlightedLyrics(getDisplayLyricsForSong(activeSong));
     }
@@ -926,6 +946,7 @@ async function handleSaveOrderToSheet() {
       activeSetlistSong.lyrics = arrangedLyrics;
       activeSetlistSong.chordLyrics = arrangedChordLyrics;
       activeSetlistSong.tags = savedTags.slice();
+      activeSetlistSong.arrangements = savedArrangements.slice();
       updateChordToolbarUi?.();
       renderHighlightedLyricsInto(setlistSongLyricsEl, getDisplayLyricsForSong(activeSetlistSong));
     }
@@ -934,7 +955,6 @@ async function handleSaveOrderToSheet() {
     closeNewSongModal();
     renderArrangementChips();
 
-    // 2. Auf 100 % füllen, 1 Sekunde halten und fließend ausblenden
     saveSucceeded = true;
     setSaveProgressBar("full", "Gespeichert! Alle Nutzer sehen nun die neue Version.");
 
@@ -960,6 +980,196 @@ async function handleSaveOrderToSheet() {
   }
 }
 
+/* ==========================================================================
+   ARRANGEMENT-PRESETS (SPALTE E + LOCALSTORAGE-CACHE)
+   ========================================================================== */
+function getSongArrangementKey(title) {
+  const sheetId = getSavedSheetId() || "default";
+  return `${sheetId}::${String(title || "").trim().toLowerCase()}`;
+}
+
+function loadArrangementsMap() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY_ARRANGEMENTS) || "{}") || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveArrangementsMap(map) {
+  try {
+    localStorage.setItem(STORAGE_KEY_ARRANGEMENTS, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function getCurrentSongArrangements() {
+  if (Array.isArray(editingSong?.arrangements) && editingSong.arrangements.length > 0) {
+    return editingSong.arrangements.slice();
+  }
+  const key = getSongArrangementKey(editingSong?.title || "");
+  const map = loadArrangementsMap();
+  return Array.isArray(map[key]) ? map[key].slice() : [];
+}
+
+function setCurrentSongArrangements(presets) {
+  const cleanList = Array.isArray(presets) ? presets.slice() : [];
+  if (editingSong) {
+    editingSong.arrangements = cleanList;
+  }
+  const key = getSongArrangementKey(editingSong?.title || "");
+  const map = loadArrangementsMap();
+  map[key] = cleanList;
+  saveArrangementsMap(map);
+}
+
+function captureCurrentArrangementSnapshot() {
+  return {
+    order: currentOrderIndices.slice(),
+    labels: currentOrderIndices.map((idx) => currentSections[idx]?.label || ""),
+    hiddenBySectionId: Object.fromEntries(
+      currentSections.map((sec, idx) => [String(sec.id ?? idx), Boolean(sec.hidden)])
+    ),
+  };
+}
+
+function applyArrangementSnapshot(preset) {
+  if (!preset || !currentSections.length) return;
+
+  const hiddenMap = preset.hiddenBySectionId || {};
+  currentSections.forEach((sec, idx) => {
+    const key = String(sec.id ?? idx);
+    if (Object.prototype.hasOwnProperty.call(hiddenMap, key)) {
+      sec.hidden = Boolean(hiddenMap[key]);
+    }
+  });
+
+  let nextOrder = (Array.isArray(preset.order) ? preset.order : []).filter(
+    (idx) => typeof idx === "number" && idx >= 0 && idx < currentSections.length
+  );
+
+  if (!nextOrder.length && Array.isArray(preset.labels) && preset.labels.length) {
+    nextOrder = preset.labels
+      .map((lbl) =>
+        currentSections.findIndex(
+          (s) => String(s.label || "").trim().toLowerCase() === String(lbl || "").trim().toLowerCase()
+        )
+      )
+      .filter((idx) => idx >= 0);
+  }
+
+  currentOrderIndices = nextOrder.length ? nextOrder : currentSections.map((_, idx) => idx);
+  selectedSectionIdx = currentOrderIndices[0] ?? 0;
+  activeChordSectionIdx = null;
+
+  renderArrangementChips();
+  renderSectionEditorPanel();
+}
+
+function renderArrangementPresetsList() {
+  if (!arrangementPresetsListEl || !editingSong) return;
+
+  const presets = getCurrentSongArrangements();
+  arrangementPresetsListEl.innerHTML = "";
+
+  if (!presets.length) {
+    const empty = document.createElement("p");
+    empty.className = "song-picker-empty";
+    empty.textContent = "Noch keine Abläufe für dieses Lied gespeichert.";
+    arrangementPresetsListEl.appendChild(empty);
+    return;
+  }
+
+  presets.forEach((preset, idx) => {
+    const row = document.createElement("div");
+    row.className = "song-row";
+
+    const applyBtn = document.createElement("button");
+    applyBtn.type = "button";
+    applyBtn.className = "song-picker-item";
+    applyBtn.textContent = preset.name;
+    applyBtn.addEventListener("click", () => {
+      applyArrangementSnapshot(preset);
+      closeArrangementModal();
+      setPenStatus(`Ablauf „${preset.name}“ geladen.`);
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "setlist-remove-btn";
+    delBtn.setAttribute("aria-label", `Ablauf ${preset.name} löschen`);
+    delBtn.innerHTML = getSvgIcon("close");
+    delBtn.addEventListener("click", () => {
+      const nextList = getCurrentSongArrangements();
+      nextList.splice(idx, 1);
+      setCurrentSongArrangements(nextList);
+      renderArrangementPresetsList();
+    });
+
+    row.append(applyBtn, delBtn);
+    arrangementPresetsListEl.appendChild(row);
+  });
+}
+
+function openArrangementModal() {
+  if (!editingSong || !arrangementModalEl) return;
+  if (arrangementNameInputEl) arrangementNameInputEl.value = "";
+  renderArrangementPresetsList();
+  openAnimatedModal(arrangementModalEl);
+  window.setTimeout(() => arrangementNameInputEl?.focus(), 30);
+}
+
+function closeArrangementModal() {
+  closeAnimatedModal(arrangementModalEl);
+}
+
+function handleSaveArrangementPreset() {
+  if (!editingSong || !currentSections.length) return;
+  const name = String(arrangementNameInputEl?.value || "").trim();
+  if (!name) {
+    arrangementNameInputEl?.focus();
+    return;
+  }
+
+  const list = getCurrentSongArrangements();
+  const snapshot = { name, ...captureCurrentArrangementSnapshot() };
+
+  const existingIdx = list.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+  if (existingIdx >= 0) list[existingIdx] = snapshot;
+  else list.push(snapshot);
+
+  setCurrentSongArrangements(list);
+
+  if (arrangementNameInputEl) arrangementNameInputEl.value = "";
+  renderArrangementPresetsList();
+  setPenStatus(`Ablauf „${name}“ vorgemerkt – mit „Speichern“ ins Sheet schreiben.`);
+}
+
+function initArrangementPresetsUi() {
+  arrangementPresetsBtnEl = document.getElementById("arrangement-presets-btn");
+  arrangementModalEl = document.getElementById("arrangement-modal");
+  arrangementModalBackdropEl = document.getElementById("arrangement-modal-backdrop");
+  arrangementModalCloseBtn = document.getElementById("arrangement-modal-close");
+  arrangementNameInputEl = document.getElementById("arrangement-name-input");
+  saveArrangementPresetBtn = document.getElementById("save-arrangement-preset-btn");
+  arrangementPresetsListEl = document.getElementById("arrangement-presets-list");
+
+  arrangementPresetsBtnEl?.addEventListener("click", openArrangementModal);
+  arrangementModalBackdropEl?.addEventListener("click", closeArrangementModal);
+  arrangementModalCloseBtn?.addEventListener("click", closeArrangementModal);
+  saveArrangementPresetBtn?.addEventListener("click", handleSaveArrangementPreset);
+  arrangementNameInputEl?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleSaveArrangementPreset();
+    }
+  });
+}
+
+initArrangementPresetsUi();
+
+/* ==========================================================================
+   TAGS-VERWALTUNG
+   ========================================================================== */
 function normalizeTagList(tags) {
   const seen = new Set();
   const out = [];
@@ -1029,12 +1239,12 @@ function openSongTagsModal() {
   draftSongTags = new Set(editingSongTags.map((t) => t.toLowerCase()));
   if (newSongTagInputEl) newSongTagInputEl.value = "";
   renderSongTagsModalList();
-  songTagsModalEl.classList.remove("hidden");
+  openAnimatedModal(songTagsModalEl);
   window.setTimeout(() => newSongTagInputEl?.focus(), 30);
 }
 
 function closeSongTagsModal() {
-  songTagsModalEl?.classList.add("hidden");
+  closeAnimatedModal(songTagsModalEl);
 }
 
 function addNewTagToDraft() {

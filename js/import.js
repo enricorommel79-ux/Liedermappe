@@ -2,26 +2,27 @@
    PROPRESENTER-, OPENLP- & TEXT-IMPORT
    ========================================================================== */
 function openImportSourceModal() {
-  importSourceModalEl?.classList.remove("hidden");
+  openAnimatedModal(importSourceModalEl);
 }
 
 function closeImportSourceModal() {
-  importSourceModalEl?.classList.add("hidden");
+  closeAnimatedModal(importSourceModalEl);
 }
 
 function openTextImportModal() {
   textImportModalErrorEl?.classList.add("hidden");
   if (importSongTitleInputEl) importSongTitleInputEl.value = "";
   if (importRawTextTextareaEl) importRawTextTextareaEl.value = "";
-  textImportModalEl?.classList.remove("hidden");
+  openAnimatedModal(textImportModalEl);
   window.setTimeout(() => {
     importRawTextTextareaEl?.focus();
   }, 30);
 }
 
 function closeTextImportModal() {
-  textImportModalEl?.classList.add("hidden");
-  textImportModalErrorEl?.classList.add("hidden");
+  closeAnimatedModal(textImportModalEl, () => {
+    textImportModalErrorEl?.classList.add("hidden");
+  });
 }
 
 function decodeRtfToText(rtfString) {
@@ -163,7 +164,7 @@ function parsePro6XmlText(xmlText) {
 
       const body = bodyParts.join("\n\n").trim();
       if (body) {
-        sections.push({ id: sections.length, label, body });
+        sections.push({ id: sections.length, label, body, hidden: false });
       }
     });
   }
@@ -247,6 +248,7 @@ function mergeDuplicateProSections(rawSections) {
         id: merged.length,
         label: cleanLabel || `Vers ${merged.length + 1}`,
         body: cleanBody,
+        hidden: false,
       });
     }
   }
@@ -311,6 +313,7 @@ function extractTextBlocksFromProBinary(arrayBuffer) {
           id: sections.length,
           label: groupMatches[i].label,
           body: slice.join("\n").trim(),
+          hidden: false,
         });
       }
     }
@@ -331,6 +334,7 @@ function extractTextBlocksFromProBinary(arrayBuffer) {
       id: idx,
       label: `Vers ${idx + 1}`,
       body: block,
+      hidden: false,
     }))
   );
 }
@@ -341,6 +345,8 @@ function startEditingImportedSong(title, sections, statusMessage, isError = fals
     title,
     lyrics: "",
     chordLyrics: "",
+    tags: [],
+    arrangements: [],
     isNew: true,
   };
   currentSections = sections.map((sec, idx) => ({
@@ -348,6 +354,7 @@ function startEditingImportedSong(title, sections, statusMessage, isError = fals
     label: normalizeProLabel(sec.label, idx),
     body: sec.body,
     chordBody: sec.chordBody ?? sec.body ?? "",
+    hidden: Boolean(sec.hidden),
   }));
   currentOrderIndices = currentSections.map((_, idx) => idx);
   selectedSectionIdx = currentOrderIndices[0] ?? 0;
@@ -386,8 +393,8 @@ async function handlePropresenterFileSelected(event) {
     startEditingImportedSong(
       baseTitle,
       [
-        { id: 0, label: "Vers 1", body: "" },
-        { id: 1, label: "Chorus", body: "" },
+        { id: 0, label: "Vers 1", body: "", hidden: false },
+        { id: 1, label: "Chorus", body: "", hidden: false },
       ],
       `Datei „${file.name}“ geladen – Text konnte nicht automatisch getrennt werden. Bitte Abschnitte prüfen.`,
       true
@@ -433,6 +440,7 @@ function analyzeImportedSongText(rawText, explicitTitle = "") {
     id: idx,
     label: normalizeProLabel(sec.label, idx),
     body: sec.body,
+    hidden: false,
   }));
 
   if (sections.length === 0 && bodyText) {
@@ -445,6 +453,7 @@ function analyzeImportedSongText(rawText, explicitTitle = "") {
       id: idx,
       label: `Vers ${idx + 1}`,
       body: block,
+      hidden: false,
     }));
   }
 
@@ -581,6 +590,7 @@ function parseOpenLpXmlText(xmlText, fallbackTitle = "Importiertes Lied") {
       id: sectionIndex,
       label,
       body,
+      hidden: false,
     });
 
     const normalizedKey = rawName.toLowerCase();
@@ -714,6 +724,7 @@ function parseChordProText(rawText, fallbackTitle = "Importiertes Lied") {
         label,
         body: plainBody,
         chordBody,
+        hidden: false,
       });
     }
     currentChordLines = [];
@@ -822,6 +833,7 @@ async function handleChordProFileSelected(event) {
         label: normalizeProLabel(sec.label, idx),
         body: plainBody,
         chordBody,
+        hidden: false,
       };
     });
 

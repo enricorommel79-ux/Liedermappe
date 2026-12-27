@@ -116,6 +116,14 @@
                     title="Neuen Abschnitt hinzufügen"
                     data-svg-icon="plus"
                   ></button>
+                  <button
+                    id="arrangement-presets-btn"
+                    class="arrangement-icon-btn"
+                    type="button"
+                    aria-label="Arrangements verwalten"
+                    title="Arrangements"
+                    data-svg-icon="layers"
+                  ></button>
                 </div>
               </div>
             </div>
@@ -390,6 +398,24 @@
   </nav>
 
   <!-- Modale Dialoge -->
+
+  <div id="arrangement-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="arrangement-modal-title">
+    <div id="arrangement-modal-backdrop" class="song-picker-backdrop"></div>
+    <div class="song-picker-dialog">
+      <div class="song-picker-header">
+        <h2 id="arrangement-modal-title">Arrangements</h2>
+        <button id="arrangement-modal-close" class="arrangement-icon-btn" type="button" aria-label="Schließen" data-svg-icon="close"></button>
+      </div>
+      <div class="pen-field-group">
+        <label for="arrangement-name-input" class="field-label">Neuer Ablauf / Name</label>
+        <div class="tag-create-row">
+          <input id="arrangement-name-input" type="text" placeholder="z. B. Akustik, Jugend, Kurzform" autocomplete="off" />
+          <button id="save-arrangement-preset-btn" class="primary-pill-btn" type="button">Speichern</button>
+        </div>
+      </div>
+      <div id="arrangement-presets-list" class="song-picker-list"></div>
+    </div>
+  </div>
 
   <div id="song-tags-modal" class="song-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="song-tags-modal-title">
   <div id="song-tags-modal-backdrop" class="song-picker-backdrop"></div>

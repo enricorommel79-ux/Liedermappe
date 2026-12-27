@@ -1306,6 +1306,91 @@ input[type="search"]::-webkit-search-results-decoration {
   box-shadow: var(--focus-ring-dark);
 }
 
+.arrangement-chip.is-section-hidden {
+  opacity: 0.52;
+  border-style: dashed;
+}
+
+.arrangement-chip.is-section-hidden .chip-actions,
+.arrangement-chip.is-section-hidden .chip-action-btn {
+  opacity: 1;
+}
+
+.chip-visibility-btn.is-active {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: var(--text-inverse);
+}
+
+#arrangement-modal .song-picker-dialog {
+  gap: 14px;
+  padding: 22px;
+}
+
+#arrangement-modal #arrangement-name-input {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  outline: none;
+}
+
+/* Arrangement-Presets-Liste exakt im Stil der Setliste (Button + rotes X im Button) */
+#arrangement-presets-list .song-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+
+#arrangement-presets-list .song-row .song-picker-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.85rem 3.1rem 0.85rem 1.05rem;
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card-md);
+  text-align: left;
+}
+
+#arrangement-presets-list .song-row .setlist-remove-btn {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-danger);
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+#arrangement-presets-list .song-row .setlist-remove-btn:hover {
+  background-color: var(--text-danger-bg);
+}
+
+#arrangement-presets-list .song-row .setlist-remove-btn:active {
+  transform: translateY(-50%) scale(var(--btn-press-scale));
+}
+
+#arrangement-presets-list .song-row .setlist-remove-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  display: block;
+}
+
 .chip-select-btn {
   flex: 1;
   min-width: 0;
@@ -1385,7 +1470,9 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .song-tags-editor {
-  margin-top: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   align-items: flex-start;

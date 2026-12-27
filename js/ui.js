@@ -1355,11 +1355,13 @@ function applyLoadedCsvText(csvText, sheetId, baseCsvUrl, writeToCache = false) 
       const plainCol = cleanPlainLyricsText(row[1] || "Kein Liedtext vorhanden.");
       const chordCol = String(row[2] || "").trim();
       const tagsCol = parseSongTags(row[3] || "");
+      const arrangementsCol = parseSongArrangements(row[4] || "");
       return {
         title: row[0].trim(),
         lyrics: plainCol || "Kein Liedtext vorhanden.",
         chordLyrics: chordCol,
         tags: tagsCol,
+        arrangements: arrangementsCol,
       };
     })
     .sort((a, b) => a.title.localeCompare(b.title, "de", { sensitivity: "base" }));
@@ -1579,4 +1581,15 @@ function closeAnimatedModal(modalEl, onAfterClose = null, durationMs = 340) {
   }, durationMs);
 
   modalCloseTimers.set(modalEl, timerId);
+}
+
+function parseSongArrangements(rawColE) {
+  const text = String(rawColE || "").trim();
+  if (!text) return [];
+  try {
+    const parsed = JSON.parse(text);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
 }

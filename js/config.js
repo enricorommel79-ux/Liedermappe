@@ -6,6 +6,7 @@ const STORAGE_KEY_SECTION_COLORS = "liedermappe_section_colors_v2";
 const STORAGE_KEY_WEBAPP_URL = "liedermappe_webapp_url_v1";
 const STORAGE_KEY_PEN_AUTH = "liedermappe_pen_auth_v1";
 const STORAGE_KEY_SETLIST = "liedermappe_setlist_v1";
+const STORAGE_KEY_ARRANGEMENTS = "liedermappe_arrangements_v1";
 const CACHE_NAME = "liedermappe-sheet-cache-v1";
 const PEN_AUTH_CACHE_KEY = "/__liedermappe_pen_auth__";
 const SHEET_GID = "";
@@ -17,8 +18,6 @@ const STORAGE_KEY_CACHED_CSV = "liedermappe_cached_csv_v1";
 
 const APP_VERSION_NAME = "3.1.0";
 
-// Begriffs-Zuordnung für Import & Textanalyse (einfach erweiterbar)
-// Format: "eingabe-begriff (kleingeschrieben)": "Zielbegriff in der App"
 const CUSTOM_SECTION_MAPPINGS = {
   "verse": "Vers",
   "vers": "Vers",
@@ -38,11 +37,6 @@ const CUSTOM_SECTION_MAPPINGS = {
   "tag": "Tag",
   "coda": "Coda",
   "part": "Part",
-
-  // Hier eigene Begriffe ergänzen, z. B.:
-  // "zwischenspiel": "Interlude",
-  // "spontan": "Bridge",
-  // "ending": "Outro",
 };
 
 const COLOR_OPTIONS = [
@@ -96,8 +90,6 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     const password = String(data.password || "").trim();
     const isValidUser = verifyCredentials_(ss, username, password);
 
-    // 0. Login prüfen (temporäre Diagnose)
-    // 0. Login prüfen
     if (action === "login") {
       if (!isValidUser) {
         return jsonResponse({ ok: false, error: "Benutzername oder Passwort falsch." });
@@ -105,12 +97,10 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       return jsonResponse({ ok: true, action: "login", username: username });
     }
 
-    // Schreibende Aktionen nur mit gültigen Zugangsdaten erlauben
     if (!isValidUser) {
       return jsonResponse({ ok: false, error: "Nicht autorisiert. Bitte erneut anmelden." });
     }
 
-    // 1. Setliste in Zelle D1 speichern
     if (action === "setlist") {
       const titles = Array.isArray(data.titles)
         ? data.titles.map((t) => String(t || "").trim()).filter(Boolean)
@@ -138,18 +128,16 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       }
     }
 
-    // 2. Lied löschen (inkl. Tags in Spalte D)
     if (action === "delete") {
       if (matchedRowIndex !== -1) {
-        const rangeAD = songSheet.getRange(matchedRowIndex, 1, 1, 4);
-        rangeAD.clearContent();
-        rangeAD.deleteCells(SpreadsheetApp.Dimension.ROWS);
+        const rangeAE = songSheet.getRange(matchedRowIndex, 1, 1, 5);
+        rangeAE.clearContent();
+        rangeAE.deleteCells(SpreadsheetApp.Dimension.ROWS);
         return jsonResponse({ ok: true, action: "delete", title: songTitle });
       }
       return jsonResponse({ ok: false, error: "Lied im Sheet nicht gefunden." });
     }
 
-    // 3. Lied speichern / bearbeiten
     const rawLyrics = String(data.lyrics || "");
     const rawChordLyrics = data.chordLyrics !== undefined ? String(data.chordLyrics || "") : "";
 
@@ -170,6 +158,11 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     const hasTagsField = data.tags !== undefined;
     const tagsText = hasTagsField ? formatTagsText(data.tags) : "";
 
+    const hasArrangementsField = data.arrangements !== undefined;
+    const arrangementsJson = hasArrangementsField
+      ? normalizeArrangementsJson_(data.arrangements)
+      : "";
+
     if (matchedRowIndex !== -1) {
       songSheet.getRange(matchedRowIndex, 1).setValue(songTitle);
       songSheet.getRange(matchedRowIndex, 2).setValue(plainLyrics);
@@ -177,12 +170,18 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       if (hasTagsField) {
         songSheet.getRange(matchedRowIndex, 4).setValue(tagsText);
       }
+      if (hasArrangementsField) {
+        songSheet.getRange(matchedRowIndex, 5).setValue(arrangementsJson);
+      }
       return jsonResponse({
         ok: true,
         action: "update",
         row: matchedRowIndex,
         title: songTitle,
         tags: hasTagsField ? tagsText : String(songSheet.getRange(matchedRowIndex, 4).getValue() || ""),
+        arrangements: hasArrangementsField
+          ? arrangementsJson
+          : String(songSheet.getRange(matchedRowIndex, 5).getValue() || ""),
       });
     }
 
@@ -202,6 +201,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
     songSheet.getRange(targetRow, 2).setValue(plainLyrics);
     songSheet.getRange(targetRow, 3).setValue(chordLyrics);
     songSheet.getRange(targetRow, 4).setValue(tagsText);
+    songSheet.getRange(targetRow, 5).setValue(arrangementsJson);
 
     return jsonResponse({
       ok: true,
@@ -209,6 +209,7 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
       row: targetRow,
       title: songTitle,
       tags: tagsText,
+      arrangements: arrangementsJson,
     });
   } catch (err) {
     return jsonResponse({ ok: false, error: err && err.message ? err.message : String(err) });
@@ -219,6 +220,17 @@ const APPS_SCRIPT_CODE = `function doPost(e) {
 
 function doGet() {
   return jsonResponse({ ok: true, service: "Liedermappe Apps Script Web-App" });
+}
+
+function normalizeArrangementsJson_(raw) {
+  if (!raw) return "";
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed) || parsed.length === 0) return "";
+    return JSON.stringify(parsed);
+  } catch (_) {
+    return "";
+  }
 }
 
 function verifyCredentials_(ss, username, password) {

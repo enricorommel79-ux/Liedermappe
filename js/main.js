@@ -237,20 +237,26 @@ newSongTagInputEl?.addEventListener("keydown", (e) => {
 // Escape schließt offene Popups
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  if (sectionColorModalEl && !sectionColorModalEl.classList.contains("hidden")) {
+
+  const arrangementModalEl = document.getElementById("arrangement-modal");
+  const isOpen = (el) => el && !el.classList.contains("hidden") && !el.classList.contains("is-closing");
+
+  if (isOpen(sectionColorModalEl)) {
     closeSectionColorModal();
-  } else if (textImportModalEl && !textImportModalEl.classList.contains("hidden")) {
+  } else if (isOpen(arrangementModalEl)) {
+    closeArrangementModal();
+  } else if (isOpen(textImportModalEl)) {
     closeTextImportModal();
-  } else if (importSourceModalEl && !importSourceModalEl.classList.contains("hidden")) {
+  } else if (isOpen(importSourceModalEl)) {
     closeImportSourceModal();
-  } else if (newSongModalEl && !newSongModalEl.classList.contains("hidden")) {
+  } else if (isOpen(newSongModalEl)) {
     closeNewSongModal();
-  } else if (penSongModalEl && !penSongModalEl.classList.contains("hidden")) {
+  } else if (isOpen(penSongModalEl)) {
     closePenSongModal();
-  } else if (tagFilterModalEl && !tagFilterModalEl.classList.contains("hidden")) {
+  } else if (isOpen(tagFilterModalEl)) {
     closeTagFilterModal();
     tagFilterBtn?.setAttribute("aria-expanded", "false");
-  } else if (songTagsModalEl && !songTagsModalEl.classList.contains("hidden")) {
+  } else if (isOpen(songTagsModalEl)) {
     closeSongTagsModal();
   }
 });
